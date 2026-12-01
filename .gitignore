@@ -1,0 +1,20 @@
+# Python and Node environments (rebuildable)
+.venv*/
+node_modules/
+__pycache__/
+dist/
+
+# Secrets and wallets: never commit
+.env
+.env.*
+!.env.example
+*keypair*.json
+*.pem
+!vendor/**/*.pem
+
+# Local data (real shop data stays private)
+data/private/
+*.sqlite
+*.db
+
+.DS_Store

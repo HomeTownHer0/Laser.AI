@@ -2,7 +2,7 @@
 
 An agent that watches laser machine data, estimates when consumables (protective glass, nozzles) will run out, and places a capped, approved reorder.
 
-**Status:** Day 0. All machine data is simulated. Not affiliated with or endorsed by TRUMPF.
+**Status:** Early build. All machine data is simulated. Not affiliated with or endorsed by TRUMPF.
 
 ## How it fits together
 

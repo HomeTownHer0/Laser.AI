@@ -1,0 +1,25 @@
+{
+  "name": "laser-consumables-mvp",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "collect": "node --experimental-strip-types --no-warnings src/collector/main.ts",
+    "mock-data": "node --experimental-strip-types --no-warnings scripts/make-mock-data.ts",
+    "db:create": "node --experimental-strip-types --no-warnings src/create-db.ts",
+    "db:load": "node --experimental-strip-types --no-warnings src/load-recording.ts",
+    "programs": "node --experimental-strip-types --no-warnings src/build-programs.ts",
+    "incidents": "node --experimental-strip-types --no-warnings src/build-gas-incidents.ts",
+    "gas": "node --experimental-strip-types --no-warnings src/show-gas.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "node-opcua-client": "^2.189.0"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  }
+}

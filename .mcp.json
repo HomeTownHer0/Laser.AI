@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "laser-data": {
+      "type": "stdio",
+      "command": "/usr/local/bin/node",
+      "args": ["--experimental-strip-types", "--no-warnings", "/Users/e4e5ke2/Projects/laser-consumables-mvp/src/mcp-server.ts"]
+    },
+    "laser-orders": {
+      "type": "stdio",
+      "command": "/usr/local/bin/node",
+      "args": ["--experimental-strip-types", "--no-warnings", "/Users/e4e5ke2/Projects/laser-consumables-mvp/src/mcp-orders.ts"]
+    }
+  }
+}

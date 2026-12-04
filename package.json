@@ -15,7 +15,8 @@
     "mcp": "node --experimental-strip-types --no-warnings src/mcp-server.ts",
     "mcp:test": "node --experimental-strip-types --no-warnings src/mcp-test.ts",
     "orders": "node --experimental-strip-types --no-warnings src/orders-cli.ts",
-    "orders:test": "node --experimental-strip-types --no-warnings src/orders-test.ts"
+    "orders:test": "node --experimental-strip-types --no-warnings src/orders-test.ts",
+    "mcp:orders:test": "node --experimental-strip-types --no-warnings src/mcp-orders-test.ts"
   },
   "keywords": [],
   "author": "",

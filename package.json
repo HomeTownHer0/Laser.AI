@@ -11,13 +11,17 @@
     "incidents": "node --experimental-strip-types --no-warnings src/build-gas-incidents.ts",
     "gas": "node --experimental-strip-types --no-warnings src/show-gas.ts",
     "stockroom": "node --experimental-strip-types --no-warnings src/load-stockroom.ts",
-    "gas-status": "node --experimental-strip-types --no-warnings src/gas-status.ts"
+    "gas-status": "node --experimental-strip-types --no-warnings src/gas-status.ts",
+    "mcp": "node --experimental-strip-types --no-warnings src/mcp-server.ts",
+    "mcp:test": "node --experimental-strip-types --no-warnings src/mcp-test.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "node-opcua-client": "^2.189.0"
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "node-opcua-client": "^2.189.0",
+    "zod": "4.6.7"
   },
   "type": "module",
   "private": true,

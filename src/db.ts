@@ -15,6 +15,12 @@ export function openDb(): DatabaseSync {
   return db;
 }
 
+// Opens the database so it can only be read, never changed. Used by the MCP server,
+// so the AI physically cannot write anything through it.
+export function openDbReadOnly(): DatabaseSync {
+  return new DatabaseSync(DB_PATH, { readOnly: true });
+}
+
 // Turns any timestamp the machine sends into one UTC format: 2021-03-09T10:30:03.000Z
 export function toUtc(timestamp: string): string {
   const d = new Date(timestamp);

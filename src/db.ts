@@ -5,7 +5,8 @@ import { readFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const projectRoot = join(import.meta.dirname, "..");
-export const DB_PATH = join(projectRoot, "data", "laser.db");
+// LASER_DB lets a test point at a throw-away copy instead of the real file.
+export const DB_PATH = process.env.LASER_DB ?? join(projectRoot, "data", "laser.db");
 
 export function openDb(): DatabaseSync {
   mkdirSync(dirname(DB_PATH), { recursive: true });

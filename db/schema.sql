@@ -135,3 +135,44 @@ CREATE TABLE IF NOT EXISTS stock (
   counted_at    TIMESTAMPTZ NOT NULL,
   is_simulated  INTEGER NOT NULL DEFAULT 1
 );
+
+-- ---------------------------------------------------------------------
+-- Ordering (step 3d). Approval first: every order waits for a person,
+-- unless auto-ordering is switched on (it is OFF by default).
+-- ---------------------------------------------------------------------
+
+-- Simple on/off switches and limits, as text. Created with safe defaults.
+CREATE TABLE IF NOT EXISTS settings (
+  setting_key    TEXT PRIMARY KEY,
+  setting_value  TEXT NOT NULL,
+  note           TEXT
+);
+INSERT INTO settings (setting_key, setting_value, note) VALUES
+  ('auto_order_enabled', '0', '1 = orders under the cap to an approved supplier go out without a person. 0 = every order waits for approval.')
+  ON CONFLICT (setting_key) DO NOTHING;
+INSERT INTO settings (setting_key, setting_value, note) VALUES
+  ('spending_cap_usd', '500', 'Largest order total that auto-ordering may place on its own.')
+  ON CONFLICT (setting_key) DO NOTHING;
+
+-- Every order anyone (the AI or a person) proposes, and what happened to it.
+CREATE TABLE IF NOT EXISTS orders (
+  order_id         TEXT PRIMARY KEY,   -- e.g. 'ORD-20261204-211500-N2'
+  part_id          TEXT NOT NULL REFERENCES parts (part_id),
+  supplier_id      TEXT NOT NULL REFERENCES suppliers (supplier_id),
+  quantity         INTEGER NOT NULL,
+  unit_price_usd   DOUBLE PRECISION NOT NULL,  -- taken from the parts list by our code, never from the AI
+  total_usd        DOUBLE PRECISION NOT NULL,
+  reason           TEXT NOT NULL,      -- why, in plain words
+  data_used        TEXT,               -- JSON: the numbers the decision was based on
+  proposed_by      TEXT NOT NULL,      -- 'ai' or a person's name
+  proposed_at      TIMESTAMPTZ NOT NULL,
+  status           TEXT NOT NULL,      -- waiting_approval / placed / rejected / blocked
+  status_reason    TEXT,               -- e.g. 'auto-ordering is off', 'supplier not approved'
+  decided_by       TEXT,               -- who approved or rejected (or 'auto')
+  decided_at       TIMESTAMPTZ,
+  supplier_confirmation TEXT,          -- from the (mock) supplier when placed
+  invoice_number   TEXT,               -- normal invoice from the (mock) supplier
+  is_simulated     INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders (status, proposed_at);

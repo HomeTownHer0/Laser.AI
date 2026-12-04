@@ -13,7 +13,9 @@
     "stockroom": "node --experimental-strip-types --no-warnings src/load-stockroom.ts",
     "gas-status": "node --experimental-strip-types --no-warnings src/gas-status.ts",
     "mcp": "node --experimental-strip-types --no-warnings src/mcp-server.ts",
-    "mcp:test": "node --experimental-strip-types --no-warnings src/mcp-test.ts"
+    "mcp:test": "node --experimental-strip-types --no-warnings src/mcp-test.ts",
+    "orders": "node --experimental-strip-types --no-warnings src/orders-cli.ts",
+    "orders:test": "node --experimental-strip-types --no-warnings src/orders-test.ts"
   },
   "keywords": [],
   "author": "",

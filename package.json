@@ -9,7 +9,9 @@
     "db:load": "node --experimental-strip-types --no-warnings src/load-recording.ts",
     "programs": "node --experimental-strip-types --no-warnings src/build-programs.ts",
     "incidents": "node --experimental-strip-types --no-warnings src/build-gas-incidents.ts",
-    "gas": "node --experimental-strip-types --no-warnings src/show-gas.ts"
+    "gas": "node --experimental-strip-types --no-warnings src/show-gas.ts",
+    "stockroom": "node --experimental-strip-types --no-warnings src/load-stockroom.ts",
+    "gas-status": "node --experimental-strip-types --no-warnings src/gas-status.ts"
   },
   "keywords": [],
   "author": "",

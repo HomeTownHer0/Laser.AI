@@ -100,3 +100,38 @@ CREATE TABLE IF NOT EXISTS gas_incidents (
 );
 
 CREATE INDEX IF NOT EXISTS idx_gas_machine_time ON gas_incidents (machine_id, started_at);
+
+-- ---------------------------------------------------------------------
+-- Stockroom (step 3a). SIMULATED for now: loaded from data/sim/stockroom.json.
+-- ---------------------------------------------------------------------
+
+-- Who we can buy from. Only approved suppliers can ever get an order.
+CREATE TABLE IF NOT EXISTS suppliers (
+  supplier_id    TEXT PRIMARY KEY,
+  name           TEXT NOT NULL,
+  is_approved    INTEGER NOT NULL,   -- 1 = on the approved list, 0 = not
+  payment_terms  TEXT,               -- e.g. 'Invoice, net 30'
+  is_simulated   INTEGER NOT NULL DEFAULT 1
+);
+
+-- The consumables we track.
+CREATE TABLE IF NOT EXISTS parts (
+  part_id             TEXT PRIMARY KEY,
+  name                TEXT NOT NULL,
+  category            TEXT NOT NULL,      -- protective glass / nozzle / gas
+  unit                TEXT NOT NULL,      -- piece / bundle
+  unit_price_usd      DOUBLE PRECISION NOT NULL,
+  life_beam_on_hours  DOUBLE PRECISION,   -- how many beam-on hours one unit lasts
+  lead_time_days      DOUBLE PRECISION NOT NULL,  -- days from order to delivery
+  safety_stock        INTEGER NOT NULL,   -- spares to keep on top of what we use during delivery
+  supplier_id         TEXT NOT NULL REFERENCES suppliers (supplier_id),
+  is_simulated        INTEGER NOT NULL DEFAULT 1
+);
+
+-- What is on the shelf right now.
+CREATE TABLE IF NOT EXISTS stock (
+  part_id       TEXT PRIMARY KEY REFERENCES parts (part_id),
+  on_hand       INTEGER NOT NULL,
+  counted_at    TIMESTAMPTZ NOT NULL,
+  is_simulated  INTEGER NOT NULL DEFAULT 1
+);

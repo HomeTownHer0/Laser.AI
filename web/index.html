@@ -3,373 +3,256 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laser Data · Gas Watch</title>
+<title>Laser Data · Stop Watch</title>
 <style>
   :root {
     --bg: #0a0b0d;
     --surface: #121418;
-    --surface-2: #181b20;
+    --surface-2: #171a1f;
     --line: #23272e;
     --text: #f3f5f8;
     --muted: #8b93a1;
     --faint: #5b6370;
-    --accent: #ffb224;      /* one accent: amber */
-    --alarm: #ff5a4e;
-    --warn: #ffb224;
-    --ok: #3ccf8e;
-    --radius: 14px;
+    --accent: #ffb224;
+    --fault: #ff5a4e;
+    --operator: #ffb224;
+    --run: #3ccf8e;
+    --idle: #2a2f37;
+    --radius: 18px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased; line-height: 1.45;
-  }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; line-height: 1.45; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+
   header { border-bottom: 1px solid var(--line); }
   header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; }
   .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
-  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
-  .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
-  .pill.real { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
-  .pill.sim { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+  .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
 
-  .hero { padding: 56px 0 32px; }
-  .eyebrow { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
-  h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; font-weight: 700; max-width: 900px; }
-  h1 em { font-style: normal; color: var(--accent); }
-  .lede { color: var(--muted); font-size: 18px; max-width: 760px; margin: 0; }
+  .hero { padding: 52px 0 30px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+  h1 { font-size: clamp(34px, 5.5vw, 60px); line-height: 1.04; letter-spacing: -0.03em; margin: 0 0 12px; font-weight: 700; }
+  .lede { color: var(--muted); font-size: 17px; margin: 0; max-width: 620px; }
+  .controls { display: flex; gap: 10px; align-items: center; }
+  .btn { appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 15px;
+    border-radius: 999px; padding: 12px 22px; display: inline-flex; align-items: center; gap: 10px; }
+  .btn.primary { background: var(--text); color: var(--bg); }
+  .btn.primary:hover { background: #fff; }
+  .btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .btn.ghost:hover { color: var(--text); }
+  .btn svg { width: 14px; height: 14px; }
+  .speed { font-size: 12px; color: var(--faint); }
 
-  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 32px 0; }
-  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
-  .kpi b { display: block; font-size: 30px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .kpi span { color: var(--muted); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-bottom: 24px; }
+  .machine { background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 26px; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+  .m-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .m-name { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+  .m-role { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+  .clock { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; text-align: right; white-space: nowrap; }
+  .clock b { display: block; color: var(--text); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
 
-  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
-  .card h2 { font-size: 15px; margin: 0 0 4px; letter-spacing: -0.01em; }
-  .card .sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
-  .tag { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 6px; padding: 2px 7px; margin-left: 8px; vertical-align: 2px; }
-  .tag.real { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
-  .tag.sim { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .status { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px;
+    background: color-mix(in srgb, var(--c, var(--idle)) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c, var(--idle)) 35%, transparent);
+    transition: background .3s, border-color .3s; }
+  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--muted)); flex: none; }
+  .status.live .dot { animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); } 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .status b { font-size: 16px; }
+  .status span { color: var(--muted); font-size: 13px; }
 
-  .grid-2 { display: grid; grid-template-columns: 1.7fr 1fr; gap: 12px; margin-bottom: 12px; }
-  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .stat { border-top: 1px solid var(--line); padding-top: 10px; }
+  .stat b { display: block; font-size: 28px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 12px; }
 
-  /* Lanes chart */
-  .lanes svg { width: 100%; height: auto; display: block; }
-  .lanes text { fill: var(--muted); font-size: 11px; font-family: inherit; }
-  .lanes .lane-label { fill: var(--text); font-size: 12px; font-weight: 600; }
-  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--muted); }
-  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .bar { position: relative; height: 12px; border-radius: 6px; background: var(--idle); overflow: hidden; }
+  .bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+  .bar .ghost { position: absolute; top: 0; bottom: 0; right: 0; background: var(--bg); opacity: .65; }
+  .bar-axis { display: flex; justify-content: space-between; color: var(--faint); font-size: 11px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; gap: 14px; color: var(--faint); font-size: 11px; margin-top: 8px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
 
-  /* Timeline */
-  .timeline { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow: auto; }
-  .timeline li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-  .timeline li:last-child { border-bottom: 0; }
-  .timeline time { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+  .stops { display: flex; flex-direction: column; gap: 10px; }
+  .stops h3 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .stop { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px;
+    animation: rise .45s ease both; background: var(--surface); }
+  .stop.fault { border-color: color-mix(in srgb, var(--fault) 45%, var(--line)); }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .stop .cause { font-weight: 600; font-size: 15px; }
+  .stop .down { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; text-align: right; }
+  .stop .meta { color: var(--muted); font-size: 12px; }
+  .tag { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; border-radius: 5px; padding: 2px 6px; margin-right: 6px; }
+  .tag.fault { color: var(--fault); background: color-mix(in srgb, var(--fault) 14%, transparent); }
+  .tag.operator { color: var(--operator); background: color-mix(in srgb, var(--operator) 14%, transparent); }
+  .empty { color: var(--faint); font-size: 13px; border: 1px dashed var(--line); border-radius: 14px; padding: 14px 16px; }
 
-  /* Rows of numbers */
-  .rows { display: grid; gap: 8px; font-size: 13px; }
-  .rows div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); padding-bottom: 7px; }
-  .rows div:last-child { border-bottom: 0; }
-  .rows span { color: var(--muted); }
-  .rows b { font-variant-numeric: tabular-nums; text-align: right; }
-  .big { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; margin: 4px 0 14px; }
-  .big small { font-size: 15px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
-  .status { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 4px 10px; }
-  .status.placed { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
-  .status.waiting_approval { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
-  .status.rejected, .status.blocked { background: color-mix(in srgb, var(--alarm) 15%, transparent); color: var(--alarm); }
-  .reason { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
-
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th { text-align: left; color: var(--muted); font-weight: 500; padding: 0 8px 10px 0; }
-  td { padding: 9px 8px 9px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-  tr.hit td { color: var(--text); }
-  tr.hit td:first-child { box-shadow: inset 3px 0 0 var(--alarm); padding-left: 10px; }
-  .num { text-align: right; }
-  .table-scroll { overflow-x: auto; }
-
-  /* Simple first screen */
-  .simple { padding: 64px 0 28px; }
-  .status-line { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em;
-    text-transform: uppercase; color: var(--alarm); border: 1px solid color-mix(in srgb, var(--alarm) 35%, transparent);
-    border-radius: 999px; padding: 6px 14px; margin-bottom: 26px; }
-  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--alarm); box-shadow: 0 0 0 0 var(--alarm); animation: pulse 2s infinite; }
-  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--alarm) 60%, transparent); } 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-  .simple h1 { font-size: clamp(36px, 6vw, 68px); margin-bottom: 44px; }
-  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .tile { background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: 18px; padding: 24px; min-height: 190px;
-    display: flex; flex-direction: column; gap: 14px; }
-  .tile-head { font-size: 13px; color: var(--muted); font-weight: 600; }
-  .tile-big { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
-  .tile-big.alarm { color: var(--alarm); } .tile-big.warn { color: var(--warn); } .tile-big.ok { color: var(--ok); }
-  .steps { display: flex; gap: 6px; }
-  .steps span { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
-  .steps .ok { background: var(--ok); } .steps .warn { background: var(--warn); } .steps .alarm { background: var(--alarm); }
-  .tile-sub { font-size: 13px; color: var(--muted); margin-top: auto; }
-  .order-tile .status { align-self: flex-start; font-size: 13px; padding: 6px 12px; }
-  .foot-note { color: var(--faint); font-size: 12px; margin: 18px 0 0; }
-
-  details.more { border-top: 1px solid var(--line); margin-top: 28px; }
-  details.more summary { cursor: pointer; list-style: none; padding: 20px 0; color: var(--muted); font-size: 14px; font-weight: 600; }
-  details.more summary::-webkit-details-marker { display: none; }
-  details.more summary::after { content: " ↓"; }
-  details.more[open] summary::after { content: " ↑"; }
-  details.more summary:hover { color: var(--text); }
-  .notes { color: var(--faint); font-size: 12px; margin: 16px 0 0; }
-
-  footer { color: var(--faint); font-size: 12px; padding: 28px 0 48px; }
-  .error { color: var(--alarm); padding: 40px 0; }
+  footer { color: var(--faint); font-size: 12px; padding: 8px 0 44px; }
+  .error { color: var(--fault); padding: 40px 0; }
 
   @media (max-width: 900px) {
-    .grid-2, .grid-3, .trio { grid-template-columns: 1fr; }
-    .tile { min-height: 0; }
-    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .grid { grid-template-columns: 1fr; }
     .wrap { padding: 0 16px; }
-    header .pills .pill:not(.real) { display: none; }
+    .hero { padding-top: 36px; }
   }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <div class="brand"><i></i>Laser Data <span style="color:var(--muted);font-weight:500">· Gas Watch</span></div>
-    <div class="pills">
-      <span class="pill">Read-only</span>
-    </div>
+    <div class="brand"><i></i>Laser Data <span style="color:var(--muted);font-weight:500">· Stop Watch</span></div>
+    <span class="pill">Read-only</span>
   </div>
 </header>
 
-<main class="wrap" id="app"><p class="lede" style="padding:60px 0">Loading the online logbook…</p></main>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Downtime diagnosis</p>
+      <h1>Why did the machine stop?</h1>
+      <p class="lede">Two machines, one morning. Every stop, its likely cause, and the time it cost, found in the raw machine data.</p>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="play"><svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span>Play the morning</span></button>
+      <span class="speed">30× speed</span>
+    </div>
+  </section>
 
-<footer class="wrap" id="foot"></footer>
+  <section class="grid" id="grid"><p class="lede">Loading the online logbook…</p></section>
+</main>
+
+<footer class="wrap">Causes are worked out by our code from the machine's own alarms. Not affiliated with or endorsed by TRUMPF.</footer>
 
 <script>
-const $ = (s) => document.querySelector(s);
-const hms = (t) => new Date(t).toISOString().slice(11, 19);
+const SPEED = 30;
+const $ = (s, el = document) => el.querySelector(s);
 const ms = (t) => Date.parse(t);
+const hms = (t) => new Date(t).toISOString().slice(11, 19);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmtDown = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
 
-fetch("/api/snapshot").then((r) => r.json()).then((d) => {
+let data = null;
+let playing = false, startWall = 0, rafId = 0;
+
+fetch("/api/machines").then((r) => r.json()).then((d) => {
   if (d.error) throw new Error(d.error);
-  render(d);
-}).catch((e) => { $("#app").innerHTML = `<p class="error">Could not read the online logbook: ${esc(e.message)}</p>`; });
+  data = d;
+  for (const m of data.machines) {
+    m.t0 = ms(m.span.first);
+    m.t1 = ms(m.span.last);
+    for (const s of m.stops) { s.t = ms(s.stopped_at); s.until = s.restarted_at ? ms(s.restarted_at) : m.t1; }
+    for (const r of m.runs) { r.a = ms(r.started_at); r.b = r.ended_at ? ms(r.ended_at) : m.t1; }
+  }
+  build();
+  showAt(Infinity); // before Play: the whole morning
+}).catch((e) => { $("#grid").innerHTML = `<p class="error">Could not read the online logbook: ${esc(e.message)}</p>`; });
 
-function render(d) {
-  const inc = d.incidents[0];
-  const run = d.programs.find((p) => p.run_id === inc?.run_id);
-  const n2 = d.gasStatus.parts[0];
-  const order = d.orders[0];
-
-  $("#app").innerHTML = `
-    <section class="simple">
-      <div class="status-line"><span class="pulse"></span>Gas incident ·${esc(d.machine.machine_id.replace("trulaser-demo-", "TruLaser ").toUpperCase())}</div>
-      <h1>Gas pressure dropped.<br><em>${esc(inc.program_name)}</em> stopped after ${Number(inc.seconds_to_program_stop).toFixed(1)} s.</h1>
-
-      <div class="trio">
-        ${supplyTile("Cutting air", ["OK", "Below 5 bar"], d.gasAlarms, ["7190021", "7190027"], () => 1)}
-        ${supplyTile("Nitrogen", ["OK", "Below 27 bar", "Below 11 bar"], d.gasAlarms, ["7090007", "7190007"], (n) => (n === "7190007" ? 2 : 1))}
-        <div class="tile order-tile">
-          <div class="tile-head">Reorder <span class="tag sim">sim</span></div>
-          ${order ? `
-            <div class="tile-big">${order.quantity} N₂ bundle · $${order.total_usd}</div>
-            <span class="status ${esc(order.status)}">${order.status === "placed" ? "✓ Approved by " + esc(order.decided_by) : esc(order.status.replace("_", " "))}</span>
-          ` : `<div class="tile-big">No order</div>`}
-        </div>
+function build() {
+  $("#grid").innerHTML = data.machines.map((m) => `
+    <article class="machine" id="m-${m.machine_id}">
+      <div class="m-head">
+        <div><h2 class="m-name">${esc(m.name)}</h2><p class="m-role">${esc(m.role)}</p></div>
+        <div class="clock"><b data-clock>--:--:--</b>${hms(m.t0).slice(0, 5)}–${hms(m.t1).slice(0, 5)}</div>
       </div>
-
-      <p class="foot-note">From a real TruLaser recording, 9 Mar 2021 (UTC). Stock and orders are simulated.</p>
-    </section>
-
-    <details class="more">
-      <summary>Show details</summary>
-      <div class="more-body">
-
-    <section class="grid-2">
-      <div class="card lanes">
-        <h2>Gas incident, lane by lane <span class="tag real">real</span></h2>
-        <p class="sub">The machine reports when a pressure crosses a set point, not a continuous bar reading. Each lane shows the worst state reported at that moment.</p>
-        <div id="lanes"></div>
-        <div class="legend">
-          <span><i style="background:var(--ok)"></i>OK / running</span>
-          <span><i style="background:var(--warn)"></i>Warning</span>
-          <span><i style="background:var(--alarm)"></i>Error / stopped</span>
-          <span><i style="background:var(--line)"></i>Idle</span>
-        </div>
+      <div class="status" data-status><span class="dot"></span><div><b data-status-title></b><br><span data-status-sub></span></div></div>
+      <div class="stats">
+        <div class="stat"><b data-runs>0</b><span>programs started</span></div>
+        <div class="stat"><b data-stops>0</b><span>stops</span></div>
+        <div class="stat"><b data-lost>0 s</b><span>time lost</span></div>
       </div>
-      <div class="card">
-        <h2>What happened <span class="tag real">real</span></h2>
-        <p class="sub">Alarms and program changes, in order</p>
-        <ul class="timeline" id="timeline"></ul>
+      <div>
+        <div class="bar" data-bar>${barSegments(m)}<div class="ghost" data-ghost></div></div>
+        <div class="bar-axis"><span>${hms(m.t0).slice(0, 5)}</span><span>${hms(m.t1).slice(0, 5)}</span></div>
+        <div class="legend"><span><i style="background:var(--run)"></i>running</span><span><i style="background:var(--operator)"></i>stopped by operator</span><span><i style="background:var(--fault)"></i>fault</span><span><i style="background:var(--idle);border:1px solid var(--line)"></i>idle</span></div>
       </div>
-    </section>
-
-    <section class="grid-3">
-      <div class="card">
-        <h2>Nitrogen supply <span class="tag sim">sim stock</span></h2>
-        <p class="sub">${esc(n2.name)}</p>
-        <div class="big">${n2.on_hand} <small>bundle on the shelf</small></div>
-        <div class="rows">
-          <div><span>Beam-on per day</span><b>${d.gasStatus.beam_on_hours_per_day} h</b></div>
-          <div><span>Use per day</span><b>${n2.units_used_per_day} bundles</b></div>
-          <div><span>Delivery time</span><b>${n2.lead_time_days} days</b></div>
-          <div><span>Reorder point</span><b>${n2.reorder_point}</b></div>
-          <div><span>Reorder?</span><b style="color:${n2.needs_reorder ? "var(--accent)" : "var(--ok)"}">${n2.needs_reorder ? "Yes" : "No"}</b></div>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Order <span class="tag sim">simulated</span></h2>
-        <p class="sub">Proposed by ${order?.proposed_by === "ai" ? "the AI" : esc(order?.proposed_by)}, approved by a person</p>
-        ${order ? `
-          <span class="status ${esc(order.status)}">${esc(order.status.replace("_", " ").toUpperCase())}</span>
-          <div class="big">$${order.total_usd} <small>${order.quantity} × ${esc(order.part_id)}</small></div>
-          <div class="rows">
-            <div><span>Supplier</span><b>${esc(n2.supplier_name)}</b></div>
-            <div><span>Decided by</span><b>${esc(order.decided_by ?? "waiting")}</b></div>
-            <div><span>Invoice</span><b>${esc(order.invoice_number ?? "-")}</b></div>
-          </div>` : `<p class="sub">No orders yet.</p>`}
-      </div>
-      <div class="card">
-        <h2>Guard rails</h2>
-        <p class="sub">Enforced in code, not by the AI</p>
-        <div class="rows">
-          <div><span>Auto-ordering</span><b style="color:${d.settings.auto_order_enabled === "1" ? "var(--accent)" : "var(--ok)"}">${d.settings.auto_order_enabled === "1" ? "ON" : "OFF"}</b></div>
-          <div><span>Spending cap</span><b>$${esc(d.settings.spending_cap_usd)}</b></div>
-          <div><span>Every order</span><b>needs a person</b></div>
-          <div><span>Unapproved supplier</span><b>blocked</b></div>
-          <div><span>Machine access</span><b>read-only</b></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="card" style="margin-bottom:12px">
-      <h2>Program runs <span class="tag real">real</span></h2>
-      <p class="sub">Built by our code from the raw signals. The red line is the run the gas incident stopped.</p>
-      <div class="table-scroll"><table>
-        <thead><tr><th>Start</th><th>Program</th><th>Result</th><th class="num">Run s</th><th class="num">Beam-on s</th><th>Sheet</th></tr></thead>
-        <tbody>${d.programs.map((p) => `
-          <tr class="${p.run_id === inc.run_id ? "hit" : ""}">
-            <td>${hms(p.started_at)}</td><td>${esc(p.program_name)}</td>
-            <td>${esc(p.end_state)}${p.stop_reason ? ` · stopped by ${esc(p.stop_reason.toLowerCase())}` : ""}</td>
-            <td class="num">${p.net_run_seconds ?? "-"}</td><td class="num">${p.beam_on_seconds ?? "-"}</td>
-            <td>${p.sheet_thickness_mm ? `${p.sheet_thickness_mm} mm ${esc(p.sheet_material)}` : ""}</td>
-          </tr>`).join("")}</tbody>
-      </table></div>
-    </section>
-    <p class="notes">${d.notes.map(esc).join(" ")} Read from: ${esc(d.source)}.</p>
-      </div>
-    </details>`;
-
-  $("#foot").innerHTML = `Not affiliated with or endorsed by TRUMPF.`;
-
-  drawLanes(d, inc, run);
-  drawTimeline(d, inc, run);
+      <div class="stops"><h3>Stops</h3><div data-list></div></div>
+    </article>`).join("");
 }
 
-// One simple tile per gas supply: the worst level it reached, shown as a row of steps,
-// and whether it is clear again. levelOf(alarm number) -> step index (1 = first step below OK).
-function supplyTile(name, steps, alarms, numbers, levelOf) {
-  const mine = alarms.filter((a) => numbers.includes(a.alarm_number));
-  const worstStep = mine.filter((a) => a.is_active === 1).reduce((w, a) => Math.max(w, levelOf(a.alarm_number)), 0);
-  const active = new Set();
-  let clearedAt = null;
-  for (const a of mine) {
-    a.is_active === 1 ? active.add(a.alarm_number) : active.delete(a.alarm_number);
-    clearedAt = active.size === 0 ? a.occurred_at : null;
-  }
-  const lowest = steps[worstStep];
-  const tone = worstStep === 0 ? "ok" : worstStep === steps.length - 1 ? "alarm" : "warn";
-  return `
-    <div class="tile">
-      <div class="tile-head">${esc(name)} <span class="tag real">real</span></div>
-      <div class="tile-big ${tone}">${worstStep === 0 ? "OK" : esc(lowest)}</div>
-      <div class="steps">${steps.map((s, i) => `<span class="${i === 0 ? "ok" : i <= worstStep ? (i === steps.length - 1 ? "alarm" : "warn") : ""}" title="${esc(s)}"></span>`).join("")}</div>
-      <div class="tile-sub">${worstStep === 0 ? "No alarms" : clearedAt ? `Lowest reported · back to OK at ${hms(clearedAt)}` : "Still low"}</div>
-    </div>`;
+function barSegments(m) {
+  const x = (t) => ((t - m.t0) / (m.t1 - m.t0)) * 100;
+  let html = m.runs.map((r) => `<i style="left:${x(r.a)}%;width:${Math.max(0.4, x(r.b) - x(r.a))}%;background:var(--run)"></i>`).join("");
+  html += m.stops.map((s) => `<i style="left:${x(s.t)}%;width:${Math.max(0.6, x(s.until) - x(s.t))}%;background:${s.kind === "fault" ? "var(--fault)" : "var(--operator)"}"></i>`).join("");
+  return html;
 }
 
-// Turn on/off alarm events into coloured stretches of time, one lane per supply.
-function laneSegments(alarms, numbers, levelOf, t0, t1) {
-  const active = new Set();
-  const changes = [];
-  for (const a of alarms) {
-    if (!numbers.includes(a.alarm_number)) continue;
-    a.is_active === 1 ? active.add(a.alarm_number) : active.delete(a.alarm_number);
-    changes.push({ t: ms(a.occurred_at), state: worst([...active].map(levelOf)) });
+function stateAt(m, t) {
+  const end = t >= m.t1;
+  const stop = m.stops.find((s) => s.t <= t && (t < s.until || (end && s.down_until_end)));
+  if (stop) {
+    const fault = stop.kind === "fault";
+    return { c: fault ? "var(--fault)" : "var(--operator)", live: !end,
+      title: fault ? `Stopped · fault` : `Stopped by operator`,
+      sub: `${esc(stop.program_name)} · ${esc(stop.cause?.text ?? "no alarm")}${end && stop.down_until_end ? " · still down" : ""}` };
   }
-  const segs = [];
-  let from = t0, state = "ok";
-  for (const c of changes) {
-    if (c.t > from) segs.push({ from, to: c.t, state });
-    from = Math.max(from, c.t); state = c.state;
-  }
-  segs.push({ from, to: t1, state });
-  return segs;
+  const run = m.runs.find((r) => r.a <= t && t <= r.b);
+  if (run) return { c: "var(--run)", live: true, title: "Running", sub: esc(run.program_name) };
+  if (t < (m.runs[0]?.a ?? m.t1)) return { c: "var(--idle)", live: false, title: "Starting up", sub: "Homing, checks, loading" };
+  return { c: "var(--idle)", live: false, title: "Idle", sub: "Between programs" };
 }
-const RANK = { ok: 0, warn: 1, alarm: 2 };
-const worst = (states) => states.reduce((w, s) => (RANK[s] > RANK[w] ? s : w), "ok");
 
-function drawLanes(d, inc, run) {
-  const t0 = ms(inc.started_at) - 60_000, t1 = ms(inc.ended_at) + 12_000;
-  const W = 760, left = 150, right = 12, laneH = 34, gap = 14, top = 10;
-  const x = (t) => left + ((t - t0) / (t1 - t0)) * (W - left - right);
-  const color = { ok: css("--ok"), warn: css("--warn"), alarm: css("--alarm"), idle: css("--line") };
+function showAt(elapsed) {
+  for (const m of data.machines) {
+    const t = Math.min(m.t0 + elapsed, m.t1);
+    const el = $(`#m-${CSS.escape(m.machine_id)}`);
+    $("[data-clock]", el).textContent = hms(t);
+    const st = stateAt(m, t);
+    const box = $("[data-status]", el);
+    box.style.setProperty("--c", st.c);
+    box.classList.toggle("live", st.live);
+    $("[data-status-title]", el).textContent = st.title;
+    $("[data-status-sub]", el).innerHTML = st.sub;
 
-  const stop = d.programSignals.find((s) => s.node_id === "35.StoppedMalfunction" && s.value_number === 1 && ms(s.source_time) >= ms(run.started_at));
-  const lanes = [
-    { label: run.program_name, sub: "program", segs: [
-      { from: t0, to: ms(run.started_at), state: "idle" },
-      { from: ms(run.started_at), to: ms(stop.source_time), state: "ok" },
-      { from: ms(stop.source_time), to: ms(run.ended_at), state: "alarm" },
-      { from: ms(run.ended_at), to: t1, state: "idle" },
-    ] },
-    { label: "Cutting air", sub: "7190021 · below 5 bar", segs: laneSegments(d.gasAlarms, ["7190021"], () => "alarm", t0, t1) },
-    { label: "Machine air", sub: "7190027 · too low", segs: laneSegments(d.gasAlarms, ["7190027"], () => "alarm", t0, t1) },
-    { label: "Nitrogen", sub: "below 27 · below 11 bar", segs: laneSegments(d.gasAlarms, ["7090007", "7190007"], (n) => (n === "7190007" ? "alarm" : "warn"), t0, t1) },
-  ];
+    const seen = m.stops.filter((s) => s.t <= t);
+    $("[data-runs]", el).textContent = m.runs.filter((r) => r.a <= t).length;
+    $("[data-stops]", el).textContent = seen.length;
+    const lost = m.stops.reduce((sum, s) => sum + Math.max(0, Math.min(s.until, t) - s.t), 0) / 1000;
+    $("[data-lost]", el).textContent = fmtDown(lost) + (t >= m.t1 && m.stops.some((s) => s.down_until_end) ? "+" : "");
+    $("[data-ghost]", el).style.width = `${100 - ((t - m.t0) / (m.t1 - m.t0)) * 100}%`;
 
-  const H = top + lanes.length * (laneH + gap) + 26;
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gas incident lanes">`;
-  lanes.forEach((lane, i) => {
-    const y = top + i * (laneH + gap);
-    svg += `<text class="lane-label" x="0" y="${y + 15}">${esc(lane.label)}</text><text x="0" y="${y + 29}">${esc(lane.sub)}</text>`;
-    for (const s of lane.segs) {
-      if (s.to <= s.from) continue;
-      svg += `<rect x="${x(s.from)}" y="${y + 4}" width="${Math.max(1, x(s.to) - x(s.from) - 1)}" height="${laneH - 8}" rx="5" fill="${color[s.state]}" opacity="${s.state === "ok" || s.state === "idle" ? 0.55 : 0.95}"/>`;
+    const list = $("[data-list]", el);
+    if (list.dataset.count !== String(seen.length)) { // redraw only when a new stop appears
+      list.dataset.count = String(seen.length);
+      list.innerHTML = seen.length ? seen.slice().reverse().map(card).join("") : `<div class="empty">No stops yet.</div>`;
     }
-  });
-  // Time axis every 30 s.
-  const axisY = top + lanes.length * (laneH + gap) + 6;
-  for (let t = Math.ceil(t0 / 30000) * 30000; t <= t1; t += 30000) {
-    svg += `<line x1="${x(t)}" x2="${x(t)}" y1="${top}" y2="${axisY}" stroke="${css("--line")}" stroke-dasharray="2 4"/>`;
-    svg += `<text x="${x(t)}" y="${axisY + 14}" text-anchor="middle">${hms(t)}</text>`;
   }
-  // Marker: program stopped.
-  svg += `<line x1="${x(ms(stop.source_time))}" x2="${x(ms(stop.source_time))}" y1="${top}" y2="${axisY}" stroke="${css("--text")}" stroke-width="1.5"/>`;
-  svg += `</svg>`;
-  $("#lanes").innerHTML = svg;
 }
 
-function drawTimeline(d, inc, run) {
-  const t0 = ms(run.started_at), t1 = ms(inc.ended_at);
-  const items = [];
-  for (const a of d.gasAlarms) {
-    items.push({ t: a.occurred_at, color: a.is_active ? (a.level === "Warning" ? "var(--warn)" : "var(--alarm)") : "var(--ok)",
-      text: `${a.is_active ? "" : "Cleared: "}${esc(a.label)} <span style="color:var(--faint)">${esc(a.level)} ${esc(a.alarm_number)}</span>` });
-  }
-  const label = { "35.Running": "Program running", "35.StoppedMalfunction": "Program stopped by malfunction", "35.Aborted": "Program aborted", "70": "Feed hold on" };
-  for (const s of d.programSignals) {
-    const tt = ms(s.source_time);
-    if (tt < t0 || tt > t1 || s.value_number !== 1 || !label[s.node_id]) continue;
-    items.push({ t: s.source_time, color: s.node_id === "35.Running" ? "var(--ok)" : "var(--text)", text: `${label[s.node_id]} <span style="color:var(--faint)">${esc(run.program_name)}</span>` });
-  }
-  items.sort((a, b) => ms(a.t) - ms(b.t));
-  $("#timeline").innerHTML = items.map((i) => `<li><time>${hms(i.t)}</time><div><span class="dot" style="background:${i.color}"></span>${i.text}</div></li>`).join("");
+function card(s) {
+  const fault = s.kind === "fault";
+  const down = `${Math.round(s.down_seconds)} s${s.down_until_end ? "+" : ""}`;
+  return `<div class="stop ${fault ? "fault" : ""}">
+    <div class="cause">${esc(s.cause?.text ?? "No alarm before the stop")}</div>
+    <div class="down">${down}</div>
+    <div class="meta"><span class="tag ${fault ? "fault" : "operator"}">${fault ? "Fault" : "Operator"}</span>${hms(s.stopped_at)} · ${esc(s.program_name)}${s.cause ? ` · look at: ${esc(s.cause.source)}` : ""}</div>
+    <div class="meta" style="text-align:right">${s.down_until_end ? "still down" : "down"}</div>
+  </div>`;
 }
+
+function tick() {
+  const elapsed = (performance.now() - startWall) * SPEED;
+  showAt(elapsed);
+  const longest = Math.max(...data.machines.map((m) => m.t1 - m.t0));
+  if (elapsed < longest) rafId = requestAnimationFrame(tick);
+  else stop();
+}
+function stop() {
+  playing = false;
+  cancelAnimationFrame(rafId);
+  $("#play span").textContent = "Play again";
+}
+$("#play").addEventListener("click", () => {
+  if (!data) return;
+  if (playing) { stop(); return; }
+  playing = true;
+  for (const m of data.machines) delete $(`#m-${CSS.escape(m.machine_id)} [data-list]`).dataset.count;
+  $("#play span").textContent = "Stop";
+  startWall = performance.now();
+  rafId = requestAnimationFrame(tick);
+});
 </script>
 </body>
 </html>

@@ -22,3 +22,4 @@ data/private/
 *.db-wal
 data/*.log
 data/*.pid
+data/ai-cache.json

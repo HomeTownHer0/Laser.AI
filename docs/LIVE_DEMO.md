@@ -19,7 +19,19 @@ Docker box (2 machines + collector) → Supabase → live engine on this Mac →
 
 ## Run the demo (from the project folder)
 
-The easy way, one command each:
+The easy way:
+
+1. `npm run demo` (checks everything, then opens the page on "Ready")
+2. On the page press **Start demo**. Both machines replay from the beginning at 40x. The faults come in
+   about 30 seconds; the AI reports appear about 10 seconds later. Then the machines pause and the
+   reports stay on screen, with the events that led to each fault highlighted in the feed.
+3. Press **Reset** to clear everything and get back to Ready. Nothing loops by itself.
+
+If the internet is down, `npm run demo` switches to the **offline backup** by itself (or force it with
+`npm run demo:offline`): the recordings play from this Mac, and if the AI can't be reached the page shows
+the last AI report saved on this Mac for that fault, marked as saved.
+
+One command each:
 
 ```bash
 npm run demo        # checks everything, clears old live data, starts box + page, opens the browser

@@ -15,9 +15,13 @@ import { join } from "node:path";
 export interface Investigation {
   headline: string;
   what_happened: string;
+  timeline: { time: string; event: string }[];
   likely_cause: string;
+  confidence: "high" | "medium" | "low";
+  confidence_reason: string;
   where_to_look: string;
   checks: string[];
+  key_event_times: string[];
 }
 
 export function analyzerName(): string {
@@ -32,12 +36,19 @@ export function buildPrompt(machineName: string, contextLines: string[]): string
     ``,
     ...contextLines,
     ``,
-    `Investigate: what happened, in what order, and the most likely reason. Only use what is in these events;`,
-    `you see alarms and states, not sensor readings, so say "likely" where you infer. Write for a shop floor:`,
-    `plain English, no alarm numbers, no dates.`,
+    `Investigate like a service engineer: what happened, in what order, and the most likely reason. Only use what is in`,
+    `these events; you see alarms and states, not sensor readings, so say "likely" where you infer. Write for a shop floor:`,
+    `plain English, no alarm numbers, no dates. Times: copy the clock times exactly as written in the events (hh:mm:ss.ss).`,
     `Reply with ONLY this JSON, nothing else:`,
-    `{"headline": "max 10 words", "what_happened": "2 short sentences, in order", "likely_cause": "1 sentence",`,
-    ` "where_to_look": "shop supply | machine | handling | operator", "checks": ["3 to 4 short things to check, most likely first"]}`,
+    `{"headline": "max 10 words",`,
+    ` "what_happened": "2 short sentences",`,
+    ` "timeline": [{"time": "hh:mm:ss.ss", "event": "3 to 4 steps that led to the stop, oldest first, max 10 words each"}],`,
+    ` "likely_cause": "1 sentence, max 25 words",`,
+    ` "confidence": "high | medium | low",`,
+    ` "confidence_reason": "1 sentence, max 20 words: why that confidence",`,
+    ` "where_to_look": "shop supply | machine | handling | operator",`,
+    ` "checks": ["exactly 3 things to check, most likely first, max 12 words each"],`,
+    ` "key_event_times": ["the exact times of the 3 to 4 events that most directly led to the fault"]}`,
   ].join("\n");
 }
 
@@ -45,8 +56,16 @@ function parseAnswer(text: string): Investigation {
   const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   const a = JSON.parse(json);
   if (!a.headline || !a.what_happened || !a.likely_cause || !Array.isArray(a.checks)) throw new Error("AI answer was not in the expected shape");
-  return { headline: String(a.headline), what_happened: String(a.what_happened), likely_cause: String(a.likely_cause),
-    where_to_look: String(a.where_to_look ?? ""), checks: a.checks.map(String).slice(0, 5) };
+  const conf = String(a.confidence ?? "").toLowerCase();
+  return {
+    headline: String(a.headline), what_happened: String(a.what_happened),
+    timeline: Array.isArray(a.timeline) ? a.timeline.slice(0, 6).map((x: any) => ({ time: String(x.time ?? ""), event: String(x.event ?? "") })) : [],
+    likely_cause: String(a.likely_cause),
+    confidence: (["high", "medium", "low"].includes(conf) ? conf : "medium") as Investigation["confidence"],
+    confidence_reason: String(a.confidence_reason ?? ""),
+    where_to_look: String(a.where_to_look ?? ""), checks: a.checks.map(String).slice(0, 5),
+    key_event_times: Array.isArray(a.key_event_times) ? a.key_event_times.map(String).slice(0, 5) : [],
+  };
 }
 
 // Find Claude Code: CLAUDE_BIN, then the usual install places, then the copy inside the Claude desktop app.
@@ -67,7 +86,7 @@ export function findClaudeBinary(): string | null {
   return null;
 }
 
-function runClaudeCode(prompt: string): Promise<Investigation> {
+function runClaudeCode(prompt: string, timeoutMs: number): Promise<Investigation> {
   const bin = findClaudeBinary();
   if (!bin) return Promise.reject(new Error("Claude Code was not found on this Mac."));
   const env = { ...process.env };
@@ -84,7 +103,7 @@ function runClaudeCode(prompt: string): Promise<Investigation> {
     let err = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
-    const timer = setTimeout(() => child.kill("SIGTERM"), 120_000);
+    const timer = setTimeout(() => child.kill("SIGTERM"), timeoutMs);
     child.on("close", () => {
       clearTimeout(timer);
       try {
@@ -98,24 +117,25 @@ function runClaudeCode(prompt: string): Promise<Investigation> {
   });
 }
 
-async function runAnthropicApi(prompt: string): Promise<Investigation> {
+async function runAnthropicApi(prompt: string, timeoutMs: number): Promise<Investigation> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("No ANTHROPIC_API_KEY in .env.");
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
+    signal: AbortSignal.timeout(timeoutMs),
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5", max_tokens: 800, messages: [{ role: "user", content: prompt }] }),
+    body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5", max_tokens: 1200, messages: [{ role: "user", content: prompt }] }),
   });
   const body: any = await res.json();
   if (!res.ok) throw new Error(`Claude API: ${body?.error?.message ?? res.status}`);
   return parseAnswer(body.content.map((c: any) => c.text ?? "").join(""));
 }
 
-export async function investigate(machineName: string, contextLines: string[]): Promise<Investigation> {
+export async function investigate(machineName: string, contextLines: string[], timeoutMs = 120_000): Promise<Investigation> {
   const prompt = buildPrompt(machineName, contextLines);
   switch (analyzerName()) {
-    case "anthropic-api": return runAnthropicApi(prompt);
+    case "anthropic-api": return runAnthropicApi(prompt, timeoutMs);
     case "off": throw new Error("AI is switched off (AI_ANALYZER=off).");
-    default: return runClaudeCode(prompt);
+    default: return runClaudeCode(prompt, timeoutMs);
   }
 }

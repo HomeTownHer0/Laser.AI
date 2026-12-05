@@ -32,12 +32,25 @@ export function describeAlarm(a: { alarm_number: string; level: string; is_activ
   return null;
 }
 
+// Friendly program names for the screen, instead of NC program codes.
+const PROGRAM_NAMES: Record<string, string> = {
+  O_ABSTAND: "Program 1", OHNE_ABST: "Program 2", O_ABSTAND2: "Program 3", // TruLaser
+  OPCUA_01_1: "Program 1", OPCUA_02_1: "Program 2",                      // TruLaser Center
+};
+const seenPrograms = new Map<string, string>();
+export function friendlyProgram(code: string | null | undefined): string | null {
+  if (!code) return null;
+  if (PROGRAM_NAMES[code]) return PROGRAM_NAMES[code];
+  if (!seenPrograms.has(code)) seenPrograms.set(code, `Program ${String.fromCharCode(65 + seenPrograms.size)}`); // Program A, B, …
+  return seenPrograms.get(code)!;
+}
+
 export const FEED_NODES = ["32", "35.Running", "35.StoppedOperator", "35.StoppedMalfunction", "35.Aborted", "35.Ended", "70", "59", "147"];
 
 export function describeReading(r: { node_id: string; value_number: number | null; value_text: string | null; value_json: string }): FeedLine | null {
   const on = r.value_number === 1;
   switch (r.node_id) {
-    case "32": return r.value_text ? { text: `Program loaded: ${r.value_text}`, tone: "info" } : null;
+    case "32": return r.value_text ? { text: `Program loaded: ${friendlyProgram(r.value_text)}`, tone: "info" } : null;
     case "35.Running": return on ? { text: "Program running", tone: "run" } : null;
     case "35.StoppedOperator": return on ? { text: "Stopped by operator", tone: "warn" } : null;
     case "35.StoppedMalfunction": return on ? { text: "Stopped by a malfunction", tone: "fault" } : null;

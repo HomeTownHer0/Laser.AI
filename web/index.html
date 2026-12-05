@@ -21,7 +21,15 @@
   .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
   .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
 
-  .hero { padding: 44px 0 24px; }
+  .hero { padding: 44px 0 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+  .controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .btn { appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 16px; border-radius: 999px;
+    padding: 14px 26px; display: inline-flex; align-items: center; gap: 10px; transition: opacity .2s; }
+  .btn.primary { background: var(--text); color: var(--bg); }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .btn[disabled] { opacity: .45; cursor: default; }
+  .btn svg { width: 14px; height: 14px; }
+  .demo-note { color: var(--muted); font-size: 13px; text-align: right; max-width: 280px; }
   .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
   h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.04; letter-spacing: -.03em; margin: 0 0 10px; }
   .lede { color: var(--muted); font-size: 17px; margin: 0; max-width: 680px; }
@@ -77,6 +85,39 @@
   .empty { color: var(--faint); font-size: 13px; padding: 10px 0; }
 
   footer { color: var(--faint); font-size: 12px; padding: 4px 0 44px; }
+
+  /* Projector-friendly: everything a bit bigger */
+  body { font-size: 17px; }
+  h1 { font-size: clamp(40px, 6vw, 72px); }
+  .lede { font-size: 19px; }
+  .m-name { font-size: 30px; }
+  .status { padding: 18px 20px; }
+  .status b { font-size: 22px; }
+  .status span { font-size: 15px; }
+  .status .dot { width: 14px; height: 14px; }
+  .node b { font-size: 17px; }
+  .node span { font-size: 13px; }
+  .ai { padding: 20px 22px; }
+  .ai h3 { font-size: 24px; line-height: 1.2; }
+  .ai p, .ai ul { font-size: 16px; }
+  .feed li { font-size: 15px; grid-template-columns: 84px 12px 1fr; }
+  .feed { max-height: 420px; }
+
+  /* Richer AI report */
+  .conf { margin-left: auto; font-size: 11px; letter-spacing: .06em; border-radius: 999px; padding: 3px 9px; text-transform: uppercase; }
+  .conf.high { color: var(--run); background: color-mix(in srgb, var(--run) 14%, transparent); }
+  .conf.medium { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+  .conf.low { color: var(--muted); background: var(--idle); }
+  .chain { list-style: none; margin: 6px 0 10px; padding: 0; border-left: 2px solid color-mix(in srgb, var(--info) 45%, var(--line)); }
+  .chain li { position: relative; padding: 3px 0 3px 16px; font-size: 15px; }
+  .chain li::before { content: ""; position: absolute; left: -6px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--info); }
+  .chain time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; }
+  .why { color: var(--muted) !important; font-size: 14px !important; }
+
+  /* Events the AI says led to the fault */
+  .feed li.key { background: color-mix(in srgb, var(--accent) 14%, transparent); border-left: 3px solid var(--accent); padding-left: 6px; color: var(--text); font-weight: 600; }
+  .feed li.key::after { content: "led to fault"; grid-column: 3; font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+  .badge-offline { font-size: 12px; color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); border-radius: 999px; padding: 4px 10px; }
   @media (max-width: 900px) {
     .grid { grid-template-columns: 1fr; }
     .pipeline { grid-template-columns: 1fr; }
@@ -93,9 +134,15 @@
 
 <main class="wrap">
   <section class="hero">
-    <p class="eyebrow">Live downtime diagnosis</p>
-    <h1>Why did the machine stop?</h1>
-    <p class="lede">Machine data streams in from the collector, lands in the cloud database, and the moment a machine stops on a fault, the AI investigates.</p>
+    <div>
+      <p class="eyebrow">Live downtime diagnosis</p>
+      <h1>Why did the machine stop?</h1>
+      <p class="lede">Machine data streams in from the collector, lands in the cloud database, and the moment a machine stops on a fault, the AI investigates.</p>
+    </div>
+    <div class="controls">
+      <button class="btn primary" id="demo-btn" disabled>Connecting…</button>
+      <span class="demo-note" id="demo-note"></span>
+    </div>
   </section>
 
   <section class="pipeline">
@@ -119,8 +166,28 @@ const TONE = { run: "var(--run)", info: "var(--info)", warn: "var(--warn)", faul
 const state = { machines: [], feed: [], stops: [], investigations: [], pipeline: {}, analyzer: "" };
 
 const es = new EventSource("/api/live");
-es.addEventListener("hello", (e) => { Object.assign(state, JSON.parse(e.data)); build(); renderAll(); });
-es.addEventListener("feed", (e) => { const items = JSON.parse(e.data); state.feed.push(...items); if (state.feed.length > 600) state.feed.splice(0, state.feed.length - 600); for (const m of state.machines) renderFeed(m, items); renderStatus(); });
+es.addEventListener("hello", (e) => { Object.assign(state, JSON.parse(e.data)); build(); renderAll(); renderDemo(); });
+es.addEventListener("demo", (e) => { state.demo = JSON.parse(e.data); renderDemo(); renderPipeline(); renderStatus(); renderAI(); });
+
+// Presenter control: Start replays both machines once; the run stops by itself when the AI reports are in.
+const PLAY = '<svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>';
+function renderDemo() {
+  const d = state.demo ?? { state: "ready" };
+  const btn = $("#demo-btn"), note = $("#demo-note");
+  btn.disabled = d.state === "starting" || d.state === "resetting";
+  if (d.state === "ready") { btn.className = "btn primary"; btn.innerHTML = PLAY + "Start demo"; note.textContent = d.message || "Both machines start from the beginning."; }
+  if (d.state === "starting") { btn.className = "btn primary"; btn.innerHTML = "Starting…"; note.textContent = "Starting the machines…"; }
+  if (d.state === "running") { btn.className = "btn ghost"; btn.innerHTML = "Reset"; note.textContent = "Running. Stops by itself when the AI reports are in."; }
+  if (d.state === "finished") { btn.className = "btn primary"; btn.innerHTML = "Reset"; note.textContent = d.message || "Reports are in. Machines paused. Press Reset to run again."; }
+  if (d.state === "resetting") { btn.className = "btn ghost"; btn.innerHTML = "Resetting…"; note.textContent = ""; }
+}
+$("#demo-btn").addEventListener("click", async () => {
+  const s = state.demo?.state ?? "ready";
+  const url = s === "ready" ? "/api/demo/start" : "/api/demo/reset";
+  $("#demo-btn").disabled = true;
+  await fetch(url, { method: "POST", headers: { "X-Laser-Demo": "1" } }).catch(() => {});
+});
+es.addEventListener("feed", (e) => { const items = JSON.parse(e.data); state.feed.push(...items); if (state.feed.length > 600) state.feed.splice(0, state.feed.length - 600); for (const m of state.machines) renderFeed(m, items); renderStatus(); renderAI(); });
 es.addEventListener("pipeline", (e) => { state.pipeline = JSON.parse(e.data); renderPipeline(); });
 es.addEventListener("stops", (e) => { const d = JSON.parse(e.data); state.stops = d.stops; state.investigations = d.investigations; renderStatus(); renderAI(); renderPipeline(); });
 es.addEventListener("investigating", () => renderAI());
@@ -130,7 +197,7 @@ function build() {
   $("#grid").innerHTML = state.machines.map((m) => `
     <article class="machine" id="m-${m.machine_id}">
       <div><h2 class="m-name">${esc(m.name)}</h2><p class="m-role">${esc(m.role)}</p></div>
-      <div class="status" data-status><span class="dot"></span><div><b data-st-title>Waiting for data</b><span data-st-sub>Start the collector box</span></div></div>
+      <div class="status" data-status><span class="dot"></span><div><b data-st-title>Ready</b><span data-st-sub>Press Start demo</span></div></div>
       <div data-ai></div>
       <div>
         <div class="feed-head"><p class="label">Live events</p><p class="label" style="color:var(--faint)" data-count></p></div>
@@ -151,18 +218,54 @@ function renderFeed(m, newItems) {
   for (const f of items) {
     const li = document.createElement("li");
     li.className = f.tone;
+    li.dataset.t = f.t.slice(11, 22);
     li.innerHTML = `<time>${clock(f.t)}</time><i style="background:${TONE[f.tone]}"></i><span>${esc(f.text)}</span>`;
     list.prepend(li);
   }
   while (list.children.length > 30) list.lastElementChild.remove();
+  markKeyEvents();
 }
+
+// Highlight the events the AI named as leading to the fault.
+function markKeyEvents() {
+  for (const m of state.machines) {
+    const cur = currentFault(m);
+    const inv = cur && state.investigations.find((i) => i.stop_id === cur.stop_id && i.status === "done");
+    const keys = (inv && Array.isArray(inv.key_events) ? inv.key_events : []).map((k) => String(k).trim()).filter(Boolean);
+    const items = [...el(m).querySelectorAll(".feed li[data-t]")];
+    items.forEach((li) => li.classList.remove("key"));
+    // One highlighted line per time the AI named (the oldest matching line at that moment).
+    for (const k of keys) {
+      const hit = items.filter((li) => li.dataset.t === k || li.dataset.t.startsWith(k)).at(-1);
+      if (hit) hit.classList.add("key");
+    }
+  }
+}
+// AI times are machine clock (UTC, hh:mm:ss.ss); show them like the feed does, in local time.
+function aiClock(t) {
+  const d = new Date(`${new Date().toISOString().slice(0, 10)}T${String(t).slice(0, 12)}Z`);
+  return isNaN(d) ? esc(t) : clock(d);
+}
+
+// A fault "belongs" to the current cycle until the machine starts over: the control restarts
+// (a new session/loop begins) or a program runs again. After that, the card and the red status clear.
+const RESTART = /Control (was )?switched on|Connection to the control interrupted/;
+function currentFault(m) {
+  const fault = state.stops.filter((s) => s.machine_id === m.machine_id && s.kind === "fault").at(-1);
+  if (!fault) return null;
+  const after = state.feed.filter((f) => f.machine_id === m.machine_id && f.t > fault.stopped_at);
+  const cleared = after.some((f) => RESTART.test(f.text) || f.text === "Program running");
+  return cleared ? null : fault;
+}
+const shownAt = new Map(); // investigation id -> when the page first showed it (to play "Investigating…" live)
 
 function renderStatus() {
   for (const m of state.machines) {
     const box = $("[data-status]", el(m));
-    const open = state.stops.filter((s) => s.machine_id === m.machine_id && s.ongoing).at(-1);
+    const cur = currentFault(m);
+    const open = cur ?? state.stops.filter((s) => s.machine_id === m.machine_id && s.ongoing && s.kind !== "fault").at(-1);
     const lastRun = state.feed.filter((f) => f.machine_id === m.machine_id && /Program (running|finished|aborted)|Stopped/.test(f.text)).at(-1);
-    let c = "var(--idle)", title = "Waiting for data", sub = "Start the collector box", alive = false;
+    let c = "var(--idle)", title = "Ready", sub = "Press Start demo", alive = false;
     if (open) {
       const fault = open.kind === "fault";
       c = fault ? "var(--fault)" : "var(--warn)"; alive = true;
@@ -187,35 +290,50 @@ function renderStatus() {
 function renderAI() {
   for (const m of state.machines) {
     const box = $("[data-ai]", el(m));
-    const inv = state.investigations.filter((i) => i.machine_id === m.machine_id).at(-1);
-    if (!inv) { box.innerHTML = `<div class="ai idle"><div class="ai-head">AI</div><p>Watching. Nothing to investigate yet.</p></div>`; continue; }
-    if (inv.status === "investigating") {
-      box.innerHTML = `<div class="ai"><div class="ai-head"><span class="spinner"></span>AI investigating</div><h3>Machine stopped. It's not cutting. Let's find out why.</h3><p>Reading the last minute of machine data…</p></div>`;
+    const cur = currentFault(m);
+    const inv = cur ? state.investigations.find((i) => i.stop_id === cur.stop_id) : null;
+    if (!cur) { box.innerHTML = `<div class="ai idle"><div class="ai-head">AI</div><p>Watching. Ready to investigate if the machine faults.</p></div>`; continue; }
+    // A reused answer (same fault as last loop) still plays "Investigating…" for a moment, so each loop looks live.
+    if (inv && !shownAt.has(inv.stop_id)) shownAt.set(inv.stop_id, Date.now());
+    const replaying = inv && inv.status === "done" && Date.now() - shownAt.get(inv.stop_id) < 2500;
+    if (!inv || inv.status === "investigating" || replaying) {
+      if (!window.__aiTimer) window.__aiTimer = setTimeout(() => { window.__aiTimer = null; renderAI(); }, 2600);
+      box.innerHTML = `<div class="ai"><div class="ai-head"><span class="spinner"></span>AI investigating</div><h3>Machine stopped. It's not cutting. Let's find out why.</h3><p>Reading the machine data from just before the stop…</p></div>`;
     } else if (inv.status === "done") {
       const checks = Array.isArray(inv.checks) ? inv.checks : [];
-      box.innerHTML = `<div class="ai done"><div class="ai-head">AI investigation</div>
+      const chain = Array.isArray(inv.timeline) ? inv.timeline : [];
+      const conf = ["high", "medium", "low"].includes(inv.confidence) ? inv.confidence : null;
+      const n = (String(inv.data_used ?? "").match(/^(\d+)/) || [])[1];
+      const offline = /saved answer/.test(inv.analyzer ?? "");
+      box.innerHTML = `<div class="ai done"><div class="ai-head" style="display:flex;align-items:center">AI investigation${conf ? `<span class="conf ${conf}">${conf} confidence</span>` : ""}</div>
         <h3>${esc(inv.headline)}</h3>
-        <p>${esc(inv.what_happened)}</p>
+        ${chain.length ? `<ol class="chain">${chain.map((c) => `<li><time>${aiClock(c.time)}</time>${esc(c.event)}</li>`).join("")}</ol>` : `<p>${esc(inv.what_happened)}</p>`}
         <p><b>Likely cause:</b> ${esc(inv.likely_cause)}${inv.where_to_look ? ` <span style="color:var(--muted)">(look at: ${esc(inv.where_to_look)})</span>` : ""}</p>
+        ${inv.confidence_reason ? `<p class="why">${esc(inv.confidence_reason)}</p>` : ""}
         ${checks.length ? `<p class="label" style="margin-top:6px">Check</p><ul>${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
-        <div class="foot">Written by AI from the collected data · ${clock(inv.finished_at ?? inv.started_at)}</div></div>`;
+        <div class="foot">Written by AI${offline ? " (saved answer, offline)" : ""} from ${n ? `${n} collected machine events` : "the collected data"} from just before the stop · ${clock(inv.finished_at ?? inv.started_at)}</div></div>`;
     } else {
       const stop = state.stops.find((s) => s.stop_id === inv.stop_id);
       box.innerHTML = `<div class="ai idle"><div class="ai-head" style="color:var(--muted)">AI not available</div>
         <p>${stop?.cause ? `Plain-code cause: <b style="color:var(--text)">${esc(stop.cause.text)}</b>. ` : ""}${esc(inv.error ?? "")}</p></div>`;
     }
   }
+  markKeyEvents();
 }
 
 function renderPipeline() {
+  if (state.offline) {
+    $("#led-db").className = "led on";
+    document.querySelector(".pipeline .node:nth-child(3) small").textContent = "2 · Local copy (offline backup)";
+  }
   const per = state.pipeline.per_machine ?? {};
   const lasts = [...Object.values(per).map((p) => p.last), state.feed.at(-1)?.t].filter(Boolean).sort();
   const last = lasts.at(-1);
   const ago = last ? Math.max(0, Math.round((Date.now() - Date.parse(last)) / 1000)) : null;
   const live = ago !== null && ago < 15;
   $("#led-col").className = "led" + (live ? " on" : "");
-  $("#col-title").textContent = live ? "Live" : last ? "Paused" : "Waiting for data";
-  $("#col-sub").textContent = live ? `Last data ${ago} s ago · both machines, read-only` : last ? `Last data at ${clock(last)} · start the box to go live` : "Start the collector box";
+  $("#col-title").textContent = live ? "Live" : state.demo?.state === "finished" ? "Paused" : "Ready";
+  $("#col-sub").textContent = live ? `Last data ${ago} s ago · both machines, read-only` : state.demo?.state === "finished" ? `Machines paused at ${last ? clock(last) : "–"} for the report` : "Waiting for Start demo";
   const total = Object.values(per).reduce((s, p) => s + (p.events ?? 0), 0);
   $("#led-db").className = "led" + (live ? " on" : "");
   $("#db-title").textContent = `${total.toLocaleString()} events stored`;

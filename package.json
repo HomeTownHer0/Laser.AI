@@ -27,7 +27,8 @@
     "box:down": "docker compose -f docker/compose.yml down",
     "live:clean": "node --experimental-strip-types --no-warnings src/live/clean.ts",
     "demo": "node --experimental-strip-types --no-warnings src/demo/start.ts",
-    "demo:stop": "node --experimental-strip-types --no-warnings src/demo/stop.ts"
+    "demo:stop": "node --experimental-strip-types --no-warnings src/demo/stop.ts",
+    "demo:offline": "node --experimental-strip-types --no-warnings src/demo/start.ts --offline"
   },
   "keywords": [],
   "author": "",

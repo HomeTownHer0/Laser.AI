@@ -6,21 +6,25 @@
 //   3. when a FAULT appears, starts an AI investigation and saves the answer into Supabase.
 // It reads the machine data only. The only things it writes are live stops and investigations.
 import type pg from "pg";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { findStops, STOP_SIGNAL_NODES, type AlarmRow, type SignalRow } from "../stop-rules.ts";
-import { describeAlarm, describeReading, FEED_NODES, plainAlarmText, type FeedLine } from "../plain-events.ts";
+import { describeAlarm, describeReading, FEED_NODES, friendlyProgram, plainAlarmText, type FeedLine } from "../plain-events.ts";
 import { plainCause } from "../plain-causes.ts";
 import { analyzerName, investigate } from "./investigate.ts";
 import { deleteLiveRows, KEEP_HOURS } from "./cleanup.ts";
+import { boxIsRunning, startBox, stopBox } from "./box.ts";
 
 export const MACHINE_NAMES: Record<string, string> = { trulaser: "TruLaser", "trulaser-center": "TruLaser Center" };
-const ROLES: Record<string, string> = { trulaser: "Laser cutting machine", "trulaser-center": "Laser with automation cell" };
+export const ROLES: Record<string, string> = { trulaser: "Laser cutting machine", "trulaser-center": "Laser with automation cell" };
 // How much faster than real time the machines are playing. The demo box replays the recordings
-// at 10x (docker/replay-*.xml). For a real machine set LIVE_REPLAY_SPEED=1 in .env.
-const SPEED = Number(process.env.LIVE_REPLAY_SPEED ?? 10);
+// fast (docker/replay-*.xml, 40x). For a real machine set LIVE_REPLAY_SPEED=1 in .env.
+const SPEED = Number(process.env.LIVE_REPLAY_SPEED ?? 40);
 const STOP_WINDOW_MS = 10 * 60_000;      // stop rules look at the last 10 minutes (wall clock)
 const CONTEXT_MS = (120 / SPEED) * 1000; // the AI gets the 2 minutes of machine time before the stop
-const SETTLE_MS = 5_000;                 // wait for the alarm that explains the stop to arrive
-const SAME_FAULT_REUSE_MS = 15 * 60_000; // the same fault again within 15 min reuses the last investigation
+const SETTLE_MS = 3_000;                 // wait for the alarm that explains the stop to arrive
+// The recording starting over (the control coming back on) ends a demo run for that machine.
+const RESTART = /Control (was )?switched on|Connection to the control interrupted/;
 
 export interface FeedItem extends FeedLine { id: string; machine_id: string; t: string }
 type Listener = (event: string, data: unknown) => void;
@@ -37,7 +41,15 @@ export class LiveEngine {
   private pipeline: any = {};
   private machines: string[] = [];
   private running = new Set<string>();
-  private tick = 0;
+  private written = new Map<string, string>();
+  // Presenter control: ready -> starting -> running -> finished (report on screen) -> reset -> ready
+  private demo: { state: "ready" | "starting" | "running" | "finished" | "resetting"; startedAt: string | null; message: string } =
+    { state: "ready", startedAt: null, message: "" };
+  private runStart: string = new Date().toISOString();
+  // Per machine: when its recording started over after the fault. Nothing after that point is shown or used,
+  // so the fault and its report stay on screen until Reset.
+  private endedAt = new Map<string, string>();
+  private boxStopped = false;
 
   private pool: pg.Pool;
   constructor(pool: pg.Pool) { this.pool = pool; }
@@ -53,14 +65,18 @@ export class LiveEngine {
     return {
       machines: this.machines.map((id) => ({ machine_id: id, name: MACHINE_NAMES[id] ?? id, role: ROLES[id] ?? "" })),
       feed: this.feed.slice(-200), stops: this.stopsState, investigations: this.investigationsState, pipeline: this.pipeline,
-      analyzer: analyzerName(),
+      analyzer: analyzerName(), demo: this.demo,
     };
   }
 
   async start() {
     this.machines = (await this.pool.query("SELECT machine_id FROM machines ORDER BY machine_id")).rows.map((r) => r.machine_id);
-    const since = new Date(Date.now() - 3 * 60_000).toISOString(); // on start, show the last 3 minutes
-    for (const m of this.machines) this.cursor.set(m, since);
+    // If the box is already running (someone started it by hand), show it as a running demo.
+    if (boxIsRunning()) {
+      this.runStart = new Date(Date.now() - 3 * 60_000).toISOString();
+      this.demo = { state: "running", startedAt: this.runStart, message: "" };
+    }
+    for (const m of this.machines) this.cursor.set(m, this.runStart);
     // Three independent loops, so a slow one never holds up the live feed.
     const every = (ms: number, fn: () => Promise<void>, name: string) => {
       const run = async () => {
@@ -79,6 +95,57 @@ export class LiveEngine {
     }, "trim");
   }
 
+  private setDemo(state: LiveEngine["demo"]["state"], message = "") {
+    this.demo = { state, startedAt: this.demo.startedAt, message };
+    if (state === "running" || state === "starting") this.demo.startedAt = this.runStart;
+    this.emit("demo", this.demo);
+  }
+
+  // Start button: clean slate, then start the two machines and the collector from the beginning.
+  async startDemo() {
+    if (this.demo.state === "starting" || this.demo.state === "running") return this.demo;
+    await this.clearAll();
+    this.setDemo("starting", "Starting the machines…");
+    try { await startBox(); } catch (e) { this.setDemo("ready", `Could not start the machines: ${(e as Error).message}`); return this.demo; }
+    this.setDemo("running");
+    return this.demo;
+  }
+
+  // Reset button: stop the machines, wipe the live data, back to Ready.
+  async resetDemo() {
+    this.setDemo("resetting", "Resetting…");
+    await stopBox().catch(() => {});
+    await this.clearAll();
+    this.setDemo("ready");
+    return this.demo;
+  }
+
+  private async clearAll() {
+    await deleteLiveRows(this.pool, null);
+    this.runStart = new Date().toISOString();
+    for (const m of this.machines) this.cursor.set(m, this.runStart);
+    this.feed = []; this.sentIds.clear(); this.written.clear(); this.endedAt.clear(); this.boxStopped = false;
+    this.stopsState = []; this.investigationsState = [];
+    this.emit("hello", this.snapshot());
+  }
+
+  // When every machine has faulted and its AI report is finished, stop the machines and keep the reports up.
+  private async checkFinished() {
+    if (this.demo.state !== "running") return;
+    // Every machine has hit its fault: stop the replay now (the reports are worked out from stored data).
+    if (!this.boxStopped && this.machines.every((m) => this.stopsState.some((s) => s.machine_id === m && s.kind === "fault"))) {
+      this.boxStopped = true;
+      stopBox().catch(() => {});
+    }
+    const done = this.machines.every((m) => this.stopsState.some((s) => s.machine_id === m && s.kind === "fault" &&
+      this.investigationsState.some((i) => i.stop_id === s.stop_id && (i.status === "done" || i.status === "failed"))));
+    const tooLong = Date.now() - Date.parse(this.runStart) > 5 * 60_000; // safety net
+    if (done || tooLong) {
+      await stopBox().catch(() => {});
+      this.setDemo("finished", done ? "" : "Stopped after 5 minutes.");
+    }
+  }
+
   private async updateFeed() {
     // 1. New feed lines.
     const fresh: FeedItem[] = [];
@@ -91,17 +158,24 @@ export class LiveEngine {
       const a = await this.pool.query(`
         SELECT event_id AS id, occurred_at AS t, alarm_number, level, is_active, message FROM alarm_events
         WHERE machine_id = $1 AND event_id LIKE 'live:%' AND occurred_at >= $2 ORDER BY occurred_at LIMIT 500`, [m, since]);
+      const lines: FeedItem[] = [];
       for (const row of r.rows) {
         if (this.sentIds.has(row.id)) continue;
         this.sentIds.add(row.id);
         const line = describeReading(row);
-        if (line) fresh.push({ ...line, id: row.id, machine_id: m, t: iso(row.t) });
+        if (line) lines.push({ ...line, id: row.id, machine_id: m, t: iso(row.t) });
       }
       for (const row of a.rows) {
         if (this.sentIds.has(row.id)) continue;
         this.sentIds.add(row.id);
         const line = describeAlarm(row);
-        if (line) fresh.push({ ...line, id: row.id, machine_id: m, t: iso(row.t) });
+        if (line) lines.push({ ...line, id: row.id, machine_id: m, t: iso(row.t) });
+      }
+      const fault = this.stopsState.find((x) => x.machine_id === m && x.kind === "fault");
+      for (const line of lines.sort((x, y) => x.t.localeCompare(y.t))) {
+        if (this.endedAt.has(m) && line.t >= this.endedAt.get(m)!) continue;
+        if (fault && line.t > fault.stopped_at && RESTART.test(line.text)) { this.endedAt.set(m, line.t); continue; }
+        fresh.push(line);
       }
       const latest = [...r.rows.map((x) => iso(x.t)), ...a.rows.map((x) => iso(x.t))].sort().at(-1);
       if (latest) this.cursor.set(m, latest);
@@ -135,24 +209,32 @@ export class LiveEngine {
   }
 
   private async updateStops() {
+    if (this.demo.state === "ready" || this.demo.state === "resetting") return;
     const now = Date.now();
-    const from = new Date(now - STOP_WINDOW_MS).toISOString();
+    const windowStart = new Date(now - STOP_WINDOW_MS).toISOString();
+    const from = windowStart > this.runStart ? windowStart : this.runStart;
     const all: any[] = [];
     for (const m of this.machines) {
+      const until = this.endedAt.get(m) ?? "9999-12-31T00:00:00Z";
       const sig = await this.pool.query(`
         SELECT reading_id AS id, node_id, source_time, value_number, value_text FROM signal_readings
-        WHERE machine_id = $1 AND reading_id LIKE 'live:%' AND source_time >= $2 AND node_id = ANY($3)`, [m, from, STOP_SIGNAL_NODES]);
+        WHERE machine_id = $1 AND reading_id LIKE 'live:%' AND source_time >= $2 AND source_time < $4 AND node_id = ANY($3)`, [m, from, STOP_SIGNAL_NODES, until]);
       const al = await this.pool.query(`
         SELECT event_id AS id, occurred_at, alarm_identifier, alarm_number, level, message, is_active FROM alarm_events
-        WHERE machine_id = $1 AND event_id LIKE 'live:%' AND occurred_at >= $2`, [m, from]);
+        WHERE machine_id = $1 AND event_id LIKE 'live:%' AND occurred_at >= $2 AND occurred_at < $3`, [m, from, until]);
       const signals: SignalRow[] = sig.rows.map((r) => ({ ...r, source_time: iso(r.source_time) }));
       const alarms: AlarmRow[] = al.rows.map((r) => ({ ...r, occurred_at: iso(r.occurred_at) }));
-      const dataEnd = new Date(now).toISOString();
+      const dataEnd = this.endedAt.get(m) ?? new Date(now).toISOString();
       for (const st of findStops(signals, alarms, dataEnd, SPEED)) {
         if (st.kind === "short pause") continue;
         // Ignore a stop that began before our 10-minute window and is cut off.
         const stopId = `live:${m}@${st.stopped_at}`;
         const cause = plainCause(st.main_alarm?.alarm_number ?? null, st.main_alarm ? plainAlarmText(st.main_alarm.alarm_number, st.main_alarm.message) : null);
+        // Only write when something changed (an ongoing stop refreshes its time down every 10 s), so each round stays quick.
+        const sig = JSON.stringify([st.restarted_at, st.kind, st.stopped_by, st.main_alarm?.id, st.window_alarms.length,
+          st.down_until_end ? Math.floor(now / 10_000) : st.down_seconds]);
+        if (this.written.get(stopId) !== sig) {
+        this.written.set(stopId, sig);
         await this.pool.query(`
           INSERT INTO stops (stop_id, machine_id, run_id, program_name, stopped_at, restarted_at, down_seconds, down_until_end,
                              stopped_by, kind, outcome, alarm_count, main_alarm_number, main_alarm_text, alarms, is_simulated)
@@ -164,7 +246,8 @@ export class LiveEngine {
           [stopId, m, st.program_name, st.stopped_at, st.restarted_at, st.down_seconds, st.down_until_end ? 1 : 0, st.stopped_by,
            st.kind, st.outcome, st.window_alarms.length, st.main_alarm?.alarm_number ?? null, st.main_alarm?.message ?? null,
            st.window_alarms.map((a) => `${a.occurred_at.slice(11, 19)} ${a.level} ${a.alarm_number}: ${a.message}`).join(" | ") || null]);
-        all.push({ stop_id: stopId, machine_id: m, program_name: st.program_name, stopped_at: st.stopped_at, restarted_at: st.restarted_at,
+        }
+        all.push({ stop_id: stopId, machine_id: m, program_name: friendlyProgram(st.program_name), stopped_at: st.stopped_at, restarted_at: st.restarted_at,
           down_seconds: st.down_seconds, ongoing: st.down_until_end, kind: st.kind, stopped_by: st.stopped_by, cause,
           main_alarm_number: st.main_alarm?.alarm_number ?? null });
         // Start the AI in the background; the loop carries on while it thinks.
@@ -175,8 +258,15 @@ export class LiveEngine {
       }
     }
     this.stopsState = all.sort((a, b) => a.stopped_at.localeCompare(b.stopped_at));
-    const inv = await this.pool.query(`SELECT * FROM investigations WHERE started_at >= $1 ORDER BY started_at`, [new Date(now - STOP_WINDOW_MS).toISOString()]);
-    this.investigationsState = inv.rows.map((r) => ({ ...r, started_at: iso(r.started_at), finished_at: iso(r.finished_at), checks: safeJson(r.checks) }));
+    if (this.written.size > 2000) this.written.clear();
+    await this.refreshInvestigations();
+    await this.checkFinished();
+  }
+
+  // Send the latest investigations to the page right away (also called the moment the AI answers).
+  private async refreshInvestigations() {
+    const inv = await this.pool.query(`SELECT * FROM investigations WHERE started_at >= $1 ORDER BY started_at`, [this.runStart]);
+    this.investigationsState = inv.rows.map((r) => ({ ...r, started_at: iso(r.started_at), finished_at: iso(r.finished_at), checks: safeJson(r.checks), timeline: safeJson(r.timeline), key_events: safeJson(r.key_events) }));
     this.emit("stops", { stops: this.stopsState, investigations: this.investigationsState });
   }
 
@@ -186,44 +276,49 @@ export class LiveEngine {
     if (existing.rowCount) return;
     this.running.add(stopId);
     const startedAt = new Date().toISOString();
-    const insert = (status: string, extra: Record<string, unknown> = {}) => this.pool.query(`
+    const insert = (status: string, x: Record<string, any> = {}) => this.pool.query(`
       INSERT INTO investigations (stop_id, machine_id, status, analyzer, started_at, finished_at, headline, what_happened, likely_cause,
-                                  where_to_look, checks, context_used, error)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
-      ON CONFLICT (stop_id) DO UPDATE SET status = EXCLUDED.status, finished_at = EXCLUDED.finished_at, headline = EXCLUDED.headline,
-        what_happened = EXCLUDED.what_happened, likely_cause = EXCLUDED.likely_cause, where_to_look = EXCLUDED.where_to_look,
-        checks = EXCLUDED.checks, context_used = EXCLUDED.context_used, error = EXCLUDED.error`,
-      [stopId, machineId, status, extra.analyzer ?? analyzerName(), startedAt, extra.finished_at ?? null, extra.headline ?? null,
-       extra.what_happened ?? null, extra.likely_cause ?? null, extra.where_to_look ?? null,
-       extra.checks ? JSON.stringify(extra.checks) : null, extra.context_used ?? null, extra.error ?? null]);
+                                  where_to_look, checks, context_used, error, timeline, confidence, confidence_reason, key_events, data_used)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+      ON CONFLICT (stop_id) DO UPDATE SET status = EXCLUDED.status, analyzer = EXCLUDED.analyzer, finished_at = EXCLUDED.finished_at,
+        headline = EXCLUDED.headline, what_happened = EXCLUDED.what_happened, likely_cause = EXCLUDED.likely_cause,
+        where_to_look = EXCLUDED.where_to_look, checks = EXCLUDED.checks, context_used = EXCLUDED.context_used, error = EXCLUDED.error,
+        timeline = EXCLUDED.timeline, confidence = EXCLUDED.confidence, confidence_reason = EXCLUDED.confidence_reason,
+        key_events = EXCLUDED.key_events, data_used = EXCLUDED.data_used`,
+      [stopId, machineId, status, x.analyzer ?? analyzerName(), startedAt, x.finished_at ?? null, x.headline ?? null,
+       x.what_happened ?? null, x.likely_cause ?? null, x.where_to_look ?? null, x.checks ? JSON.stringify(x.checks) : null,
+       x.context_used ?? null, x.error ?? null, x.timeline ? JSON.stringify(x.timeline) : null, x.confidence ?? null,
+       x.confidence_reason ?? null, x.key_event_times ? JSON.stringify(x.key_event_times) : null, x.data_used ?? null]);
+    let context: string[] = [];
+    let dataUsed = "";
     try {
-      // Same fault on the same machine recently (the replay loops)? Reuse that answer instead of asking again.
-      const prior = await this.pool.query(`
-        SELECT i.* FROM investigations i JOIN stops s ON s.stop_id = i.stop_id
-        WHERE i.machine_id = $1 AND i.status = 'done' AND s.main_alarm_number IS NOT DISTINCT FROM $2 AND i.started_at >= $3
-        ORDER BY i.started_at DESC LIMIT 1`, [machineId, alarmNumber, new Date(Date.now() - SAME_FAULT_REUSE_MS).toISOString()]);
-      if (prior.rowCount) {
-        const p = prior.rows[0];
-        const base = String(p.analyzer).replace(/ \(same fault.*$/, "");
-        await insert("done", { ...p, analyzer: `${base} (same fault as before, answer reused)`, checks: safeJson(p.checks), finished_at: new Date().toISOString() });
-        return;
-      }
-      const context = await this.contextLines(machineId, stoppedAt);
-      await insert("investigating", { context_used: context.join("\n") });
+      context = await this.contextLines(machineId, stoppedAt);
+      dataUsed = context.length
+        ? `${context.length} machine events, ${context[0].slice(0, 8)}–${context.at(-1)!.slice(0, 8)} (the ${Math.round(CONTEXT_MS * SPEED / 60000)} min before the stop)`
+        : "no events";
+      await insert("investigating", { context_used: context.join("\n"), data_used: dataUsed });
+      await this.refreshInvestigations();
       this.emit("investigating", { stop_id: stopId, machine_id: machineId });
       const answer = await investigate(MACHINE_NAMES[machineId] ?? machineId, context);
-      await insert("done", { ...answer, context_used: context.join("\n"), finished_at: new Date().toISOString() });
+      saveToCache(machineId, alarmNumber, answer);
+      await insert("done", { ...answer, context_used: context.join("\n"), data_used: dataUsed, finished_at: new Date().toISOString() });
     } catch (e) {
-      await insert("failed", { error: (e as Error).message, finished_at: new Date().toISOString() });
+      // AI unreachable (for example no internet)? Fall back to the last answer saved on this Mac for the same fault.
+      const cached = loadFromCache(machineId, alarmNumber);
+      if (cached) await insert("done", { ...cached, analyzer: "saved answer from an earlier run (AI not reachable)", context_used: context.join("\n"), data_used: dataUsed, finished_at: new Date().toISOString() });
+      else await insert("failed", { error: (e as Error).message, finished_at: new Date().toISOString() });
     } finally {
       this.running.delete(stopId);
+      await this.refreshInvestigations().catch(() => {});
+      await this.checkFinished().catch(() => {});
     }
   }
+
 
   // The events the AI is given: the minute before the stop and a few seconds after, oldest first.
   private async contextLines(machineId: string, stoppedAt: string): Promise<string[]> {
     const from = new Date(Date.parse(stoppedAt) - CONTEXT_MS).toISOString();
-    const to = new Date(Date.parse(stoppedAt) + SETTLE_MS).toISOString();
+    const to = new Date(Date.parse(stoppedAt) + (5 / SPEED) * 1000).toISOString(); // and 5 s of machine time after it
     const r = await this.pool.query(`
       SELECT source_time AS t, node_id, value_number, value_text, value_json FROM signal_readings
       WHERE machine_id = $1 AND reading_id LIKE 'live:%' AND source_time BETWEEN $2 AND $3 AND node_id = ANY($4)`, [machineId, from, to, FEED_NODES]);
@@ -239,5 +334,14 @@ export class LiveEngine {
     return lines.sort((x, y) => x.t.localeCompare(y.t)).slice(-60).map((l) => `${l.t.slice(11, 22)}  ${l.s}`);
   }
 }
+
+// The last good AI answer for each machine + fault, kept on this Mac (data/ai-cache.json) as an offline backup.
+const CACHE_FILE = join(import.meta.dirname, "..", "..", "data", "ai-cache.json");
+function readCache(): Record<string, unknown> { try { return JSON.parse(readFileSync(CACHE_FILE, "utf8")); } catch { return {}; } }
+export function saveToCache(machineId: string, alarm: string | null, answer: unknown) {
+  const c = readCache(); c[`${machineId}|${alarm}`] = answer;
+  try { writeFileSync(CACHE_FILE, JSON.stringify(c, null, 2)); } catch { /* not critical */ }
+}
+export function loadFromCache(machineId: string, alarm: string | null): any { return readCache()[`${machineId}|${alarm}`] ?? null; }
 
 function safeJson(s: unknown) { try { return typeof s === "string" ? JSON.parse(s) : s; } catch { return s; } }

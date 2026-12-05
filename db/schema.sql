@@ -219,5 +219,10 @@ CREATE TABLE IF NOT EXISTS investigations (
   where_to_look  TEXT,               -- shop supply / machine / handling / operator
   checks         TEXT,               -- JSON list of things to check
   context_used   TEXT,               -- the events the AI was given, so every answer can be checked
-  error          TEXT
+  error          TEXT,
+  timeline       TEXT,               -- JSON: [{time, event}] the chain of events, in order
+  confidence     TEXT,               -- high / medium / low
+  confidence_reason TEXT,
+  key_events     TEXT,               -- JSON: clock times of the 3-4 events that led to the fault
+  data_used      TEXT                -- e.g. '42 machine events, 10:28:09-10:30:13'
 );

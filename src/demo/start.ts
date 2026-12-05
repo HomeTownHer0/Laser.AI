@@ -26,28 +26,37 @@ function fail(problem: string, fix: string): never {
 }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-console.log("\nLaser Data demo: pre-flight check\n");
+let offline = process.argv.includes("--offline");
+console.log(`\nLaser Data demo: pre-flight check${offline ? " (offline backup mode)" : ""}\n`);
 
 // 1. Node.js
 const [major, minor] = process.versions.node.split(".").map(Number);
 if (major < 22 || (major === 22 && minor < 13)) fail(`Node.js ${process.versions.node} is too old.`, "Install Node.js 22.13 or newer from nodejs.org.");
 ok(`Node.js ${process.versions.node}`);
 
-// 2. Supabase
-let pool: pg.Pool;
-try { pool = new pg.Pool({ ...supabaseConfig(), max: 2, connectionTimeoutMillis: 15000 }); }
-catch { fail("No Supabase password on this Mac.", "Run: npm run setup:supabase"); }
-try {
-  const r = await pool!.query("SELECT COUNT(*)::int AS n FROM machines");
-  ok(`Cloud database reachable (${r.rows[0].n} machines)`);
-} catch (e) {
-  const msg = (e as Error).message;
-  if (/password authentication/i.test(msg)) fail("The Supabase password was not accepted.", "Run: npm run setup:supabase  (reset the password in Supabase first if needed)");
-  fail(`Cannot reach the cloud database (${msg}).`,
-    "Check the internet connection. If the project was paused for inactivity, open supabase.com, pick laser-data-mvp and click Restore, then try again.");
+// 2. Supabase (if it can't be reached, fall back to the offline backup instead of giving up)
+let pool: pg.Pool | null = null;
+if (!offline) {
+  try { pool = new pg.Pool({ ...supabaseConfig(), max: 2, connectionTimeoutMillis: 10000 }); }
+  catch { fail("No Supabase password on this Mac.", "Run: npm run setup:supabase"); }
+  try {
+    const r = await pool!.query("SELECT COUNT(*)::int AS n FROM machines");
+    ok(`Cloud database reachable (${r.rows[0].n} machines)`);
+  } catch (e) {
+    const msg = (e as Error).message;
+    if (/password authentication/i.test(msg)) fail("The Supabase password was not accepted.", "Run: npm run setup:supabase  (reset the password in Supabase first if needed)");
+    warn(`Cannot reach the cloud database (${msg}).`);
+    warn("Switching to OFFLINE BACKUP: the demo plays from the copy on this Mac. (If Supabase was paused, open supabase.com and click Restore.)");
+    await pool!.end().catch(() => {});
+    pool = null;
+    offline = true;
+  }
 }
+if (offline && !existsSync(join(ROOT, "data", "laser.db"))) fail("No local copy of the machine data on this Mac.", "Run: npm run db:load && npm run programs && npm run stops");
+if (offline) ok("Offline backup: using the copy on this Mac (data/laser.db)");
 
-// 3. Docker Desktop
+// 3. Docker Desktop (not needed offline)
+if (!offline) {
 const dockerUp = () => spawnSync("docker", ["info"], { stdio: "ignore" }).status === 0;
 if (spawnSync("which", ["docker"]).status !== 0) fail("Docker is not installed.", "Install Docker Desktop from docker.com.");
 if (!dockerUp()) {
@@ -57,6 +66,7 @@ if (!dockerUp()) {
   if (!dockerUp()) fail("Docker Desktop did not start.", "Open the Docker app yourself, wait until it says \"Engine running\", then run npm run demo again.");
 }
 ok("Docker Desktop running");
+}
 
 // 4. AI sign-in (a tiny test question; a warning only, the demo still runs without AI)
 const analyzer = analyzerName();
@@ -65,7 +75,7 @@ else if (analyzer === "claude-code" && !findClaudeBinary()) warn("Claude Code no
 else {
   console.log("    Checking the AI sign-in (takes a few seconds)…");
   try {
-    await investigate("laser", ["00:00:00.0  Program running", "00:00:05.0  ALARM ON Error 1: Test message, please answer briefly"]);
+    await investigate("laser", ["00:00:00.0  Program running", "00:00:05.0  ALARM ON Error 1: Test message, please answer briefly"], 45_000);
     ok(`AI ready (${analyzer === "anthropic-api" ? "Claude API key" : "your Claude login"})`);
   } catch (e) {
     warn(`AI not ready: ${(e as Error).message} The demo runs; the AI card will show the plain-code cause.`);
@@ -82,18 +92,22 @@ for (const pid of holders) {
 if (holders.length === 0) ok("Port 4321 free");
 
 // Start fresh
-const removed = await deleteLiveRows(pool!, null);
-ok(`Cleared old live data (${removed.readings + removed.alarms} rows), recordings kept`);
-await pool!.end();
+if (pool) {
+  const removed = await deleteLiveRows(pool, null);
+  ok(`Cleared old live data (${removed.readings + removed.alarms} rows), recordings kept`);
+  await pool.end();
+}
 
 console.log("\nStarting\n");
-try {
-  execFileSync("docker", ["compose", "-f", "docker/compose.yml", "up", "-d", "--build", "--force-recreate"], { cwd: ROOT, stdio: "ignore" });
-} catch { fail("The machine box did not start.", "Run: npm run box:up   and read the message it prints."); }
-ok("Machine box started: TruLaser, TruLaser Center and the collector (10x speed)");
+if (!offline) try {
+  // Build the box now (quick after the first time) but leave it off: the page's Start button runs it.
+  execFileSync("docker", ["compose", "-f", "docker/compose.yml", "build"], { cwd: ROOT, stdio: "ignore" });
+  execFileSync("docker", ["compose", "-f", "docker/compose.yml", "stop", "-t", "2"], { cwd: ROOT, stdio: "ignore" });
+} catch { fail("The machine box could not be prepared.", "Run: npm run box:up   and read the message it prints."); }
+if (!offline) ok("Machine box ready: TruLaser, TruLaser Center and the collector (starts when you press Start demo)");
 
 const out = openSync(LOG_FILE, "a");
-const web = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", "src/web/server.ts"],
+const web = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", "src/web/server.ts", ...(offline ? ["--offline"] : [])],
   { cwd: ROOT, detached: true, stdio: ["ignore", out, out] });
 web.unref();
 writeFileSync(PID_FILE, String(web.pid));
@@ -103,12 +117,13 @@ for (let i = 0; i < 30 && !up; i++) {
   up = await fetch(URL).then((r) => r.ok).catch(() => false);
 }
 if (!up) fail("The page did not start.", `Look at ${LOG_FILE} for the reason, or run npm run web to see it.`);
-ok(`Page running at ${URL}`);
+ok(`Page running at ${URL}${offline ? " (OFFLINE BACKUP)" : ""}`);
 
 spawnSync("open", [URL]);
 console.log(`
 Ready. The browser is opening ${URL}.
-Data appears within a few seconds; the first faults come in about a minute and repeat about every 90 seconds.
+Press "Start demo" on the page. The faults come in about a minute; when both AI reports are in, the
+machines pause and the reports stay on screen. Press "Reset" to get ready for the next run.
 
 When you are done:  npm run demo:stop
 `);

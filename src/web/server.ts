@@ -11,11 +11,15 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { supabasePool } from "../supabase.ts";
 import { LiveEngine } from "../live/engine.ts";
+import { OfflineEngine } from "../live/offline-engine.ts";
 
 const PORT = 4321;
 const PAGE = join(import.meta.dirname, "..", "..", "web", "index.html");
-const engine = new LiveEngine(supabasePool());
+// Offline backup (no internet, no Docker): npm run demo:offline, or LASER_OFFLINE=1
+const offline = process.argv.includes("--offline") || process.env.LASER_OFFLINE === "1";
+const engine = offline ? new OfflineEngine() : new LiveEngine(supabasePool());
 await engine.start();
+if (offline) console.log("OFFLINE BACKUP MODE: playing the recordings from this Mac (no cloud, no Docker).");
 
 createServer((req, res) => {
   if (req.url === "/" || req.url === "/index.html") {
@@ -27,6 +31,12 @@ createServer((req, res) => {
     const unsubscribe = engine.subscribe((event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
     const ping = setInterval(() => res.write(": ping\n\n"), 15000);
     req.on("close", () => { unsubscribe(); clearInterval(ping); });
+  } else if (req.method === "POST" && (req.url === "/api/demo/start" || req.url === "/api/demo/reset")) {
+    // Presenter buttons. Only our own page can send these: it adds a header other websites cannot.
+    if (req.headers["x-laser-demo"] !== "1") { res.writeHead(403).end("Forbidden"); return; }
+    const action = req.url.endsWith("start") ? engine.startDemo() : engine.resetDemo();
+    action.then((demo) => { res.writeHead(200, { "Content-Type": "application/json" }); res.end(JSON.stringify(demo)); })
+      .catch((e) => { res.writeHead(500).end(String((e as Error).message)); });
   } else {
     res.writeHead(404).end("Not found");
   }

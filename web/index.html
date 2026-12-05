@@ -104,10 +104,6 @@
   .feed { max-height: 420px; }
 
   /* Richer AI report */
-  .conf { margin-left: auto; font-size: 11px; letter-spacing: .06em; border-radius: 999px; padding: 3px 9px; text-transform: uppercase; }
-  .conf.high { color: var(--run); background: color-mix(in srgb, var(--run) 14%, transparent); }
-  .conf.medium { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
-  .conf.low { color: var(--muted); background: var(--idle); }
   .chain { list-style: none; margin: 6px 0 10px; padding: 0; border-left: 2px solid color-mix(in srgb, var(--info) 45%, var(--line)); }
   .chain li { position: relative; padding: 3px 0 3px 16px; font-size: 15px; }
   .chain li::before { content: ""; position: absolute; left: -6px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--info); }
@@ -166,7 +162,7 @@ const TONE = { run: "var(--run)", info: "var(--info)", warn: "var(--warn)", faul
 const state = { machines: [], feed: [], stops: [], investigations: [], pipeline: {}, analyzer: "" };
 
 const es = new EventSource("/api/live");
-es.addEventListener("hello", (e) => { Object.assign(state, JSON.parse(e.data)); build(); renderAll(); renderDemo(); });
+es.addEventListener("hello", (e) => { if (typeof pending !== "undefined") pending.length = 0; Object.assign(state, JSON.parse(e.data)); build(); renderAll(); renderDemo(); });
 es.addEventListener("demo", (e) => { state.demo = JSON.parse(e.data); renderDemo(); renderPipeline(); renderStatus(); renderAI(); });
 
 // Presenter control: Start replays both machines once; the run stops by itself when the AI reports are in.
@@ -187,7 +183,25 @@ $("#demo-btn").addEventListener("click", async () => {
   $("#demo-btn").disabled = true;
   await fetch(url, { method: "POST", headers: { "X-Laser-Demo": "1" } }).catch(() => {});
 });
-es.addEventListener("feed", (e) => { const items = JSON.parse(e.data); state.feed.push(...items); if (state.feed.length > 600) state.feed.splice(0, state.feed.length - 600); for (const m of state.machines) renderFeed(m, items); renderStatus(); renderAI(); });
+// Events arrive from the server in small batches; show them one at a time, in time order, at a steady
+// pace, so the feed flows. If a lot is waiting, the pace speeds up so the screen never falls behind.
+const pending = [];
+es.addEventListener("feed", (e) => {
+  pending.push(...JSON.parse(e.data));
+  pending.sort((a, b) => a.t.localeCompare(b.t));
+});
+(function reveal() {
+  const item = pending.shift();
+  if (item) {
+    state.feed.push(item);
+    if (state.feed.length > 600) state.feed.splice(0, state.feed.length - 600);
+    for (const m of state.machines) renderFeed(m, [item]);
+    renderStatus(); renderAI();
+  }
+  // About 6 events a second normally; faster when a burst is waiting (never more than ~1 s behind).
+  const delay = pending.length > 12 ? 40 : pending.length > 4 ? 90 : 160;
+  setTimeout(reveal, delay);
+})();
 es.addEventListener("pipeline", (e) => { state.pipeline = JSON.parse(e.data); renderPipeline(); });
 es.addEventListener("stops", (e) => { const d = JSON.parse(e.data); state.stops = d.stops; state.investigations = d.investigations; renderStatus(); renderAI(); renderPipeline(); });
 es.addEventListener("investigating", () => renderAI());
@@ -302,14 +316,12 @@ function renderAI() {
     } else if (inv.status === "done") {
       const checks = Array.isArray(inv.checks) ? inv.checks : [];
       const chain = Array.isArray(inv.timeline) ? inv.timeline : [];
-      const conf = ["high", "medium", "low"].includes(inv.confidence) ? inv.confidence : null;
       const n = (String(inv.data_used ?? "").match(/^(\d+)/) || [])[1];
       const offline = /saved answer/.test(inv.analyzer ?? "");
-      box.innerHTML = `<div class="ai done"><div class="ai-head" style="display:flex;align-items:center">AI investigation${conf ? `<span class="conf ${conf}">${conf} confidence</span>` : ""}</div>
+      box.innerHTML = `<div class="ai done"><div class="ai-head" style="display:flex;align-items:center">AI investigation</div>
         <h3>${esc(inv.headline)}</h3>
         ${chain.length ? `<ol class="chain">${chain.map((c) => `<li><time>${aiClock(c.time)}</time>${esc(c.event)}</li>`).join("")}</ol>` : `<p>${esc(inv.what_happened)}</p>`}
         <p><b>Likely cause:</b> ${esc(inv.likely_cause)}${inv.where_to_look ? ` <span style="color:var(--muted)">(look at: ${esc(inv.where_to_look)})</span>` : ""}</p>
-        ${inv.confidence_reason ? `<p class="why">${esc(inv.confidence_reason)}</p>` : ""}
         ${checks.length ? `<p class="label" style="margin-top:6px">Check</p><ul>${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
         <div class="foot">Written by AI${offline ? " (saved answer, offline)" : ""} from ${n ? `${n} collected machine events` : "the collected data"} from just before the stop · ${clock(inv.finished_at ?? inv.started_at)}</div></div>`;
     } else {

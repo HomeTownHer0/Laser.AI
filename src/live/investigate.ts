@@ -17,8 +17,6 @@ export interface Investigation {
   what_happened: string;
   timeline: { time: string; event: string }[];
   likely_cause: string;
-  confidence: "high" | "medium" | "low";
-  confidence_reason: string;
   where_to_look: string;
   checks: string[];
   key_event_times: string[];
@@ -44,8 +42,6 @@ export function buildPrompt(machineName: string, contextLines: string[]): string
     ` "what_happened": "2 short sentences",`,
     ` "timeline": [{"time": "hh:mm:ss.ss", "event": "3 to 4 steps that led to the stop, oldest first, max 10 words each"}],`,
     ` "likely_cause": "1 sentence, max 25 words",`,
-    ` "confidence": "high | medium | low",`,
-    ` "confidence_reason": "1 sentence, max 20 words: why that confidence",`,
     ` "where_to_look": "shop supply | machine | handling | operator",`,
     ` "checks": ["exactly 3 things to check, most likely first, max 12 words each"],`,
     ` "key_event_times": ["the exact times of the 3 to 4 events that most directly led to the fault"]}`,
@@ -56,13 +52,10 @@ function parseAnswer(text: string): Investigation {
   const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
   const a = JSON.parse(json);
   if (!a.headline || !a.what_happened || !a.likely_cause || !Array.isArray(a.checks)) throw new Error("AI answer was not in the expected shape");
-  const conf = String(a.confidence ?? "").toLowerCase();
   return {
     headline: String(a.headline), what_happened: String(a.what_happened),
     timeline: Array.isArray(a.timeline) ? a.timeline.slice(0, 6).map((x: any) => ({ time: String(x.time ?? ""), event: String(x.event ?? "") })) : [],
     likely_cause: String(a.likely_cause),
-    confidence: (["high", "medium", "low"].includes(conf) ? conf : "medium") as Investigation["confidence"],
-    confidence_reason: String(a.confidence_reason ?? ""),
     where_to_look: String(a.where_to_look ?? ""), checks: a.checks.map(String).slice(0, 5),
     key_event_times: Array.isArray(a.key_event_times) ? a.key_event_times.map(String).slice(0, 5) : [],
   };

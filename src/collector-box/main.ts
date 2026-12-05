@@ -18,7 +18,7 @@ import { SIGNALS } from "../signals.ts";
 
 const TRUMPF_NS = "http://trumpf.com/TRUMPF-Interfaces/";
 const MESSAGES_NODE = "179";
-const FLUSH_EVERY_MS = 2000;
+const FLUSH_EVERY_MS = 500; // small, frequent sends keep the live page flowing
 
 const machines = (process.env.MACHINES ?? "")
   .split(",").map((s) => s.trim()).filter(Boolean)

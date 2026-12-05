@@ -85,7 +85,7 @@ export class LiveEngine {
       };
       run();
     };
-    every(1000, () => this.updateFeed(), "feed");
+    every(400, () => this.updateFeed(), "feed");
     every(5000, () => this.updatePipeline(), "pipeline");
     every(2000, () => this.updateStops(), "stops");
     // Every 5 minutes: drop live rows older than LIVE_KEEP_HOURS (default 1 hour), so Supabase never fills up.

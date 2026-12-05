@@ -20,3 +20,5 @@ data/private/
 .DS_Store
 *.db-shm
 *.db-wal
+data/*.log
+data/*.pid

@@ -19,6 +19,18 @@ Docker box (2 machines + collector) → Supabase → live engine on this Mac →
 
 ## Run the demo (from the project folder)
 
+The easy way, one command each:
+
+```bash
+npm run demo        # checks everything, clears old live data, starts box + page, opens the browser
+npm run demo:stop   # stops the page and the box
+```
+
+`npm run demo` checks Node.js, the Supabase password and connection, Docker Desktop (starts it if needed),
+the AI sign-in, and port 4321, and prints a plain fix if anything is wrong.
+
+Or step by step:
+
 ```bash
 npm run box:up      # start the two machines + collector (10x speed)
 npm run web         # start the live page, then open http://localhost:4321

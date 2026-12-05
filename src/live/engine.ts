@@ -266,7 +266,7 @@ export class LiveEngine {
   // Send the latest investigations to the page right away (also called the moment the AI answers).
   private async refreshInvestigations() {
     const inv = await this.pool.query(`SELECT * FROM investigations WHERE started_at >= $1 ORDER BY started_at`, [this.runStart]);
-    this.investigationsState = inv.rows.map((r) => ({ ...r, started_at: iso(r.started_at), finished_at: iso(r.finished_at), checks: safeJson(r.checks), timeline: safeJson(r.timeline), key_events: safeJson(r.key_events) }));
+    this.investigationsState = inv.rows.map((r) => ({ ...r, started_at: iso(r.started_at), finished_at: iso(r.finished_at), checks: safeJson(r.checks), timeline: safeJson(r.timeline), key_events: safeJson(r.key_events), events_used: safeJson(r.events_used) }));
     this.emit("stops", { stops: this.stopsState, investigations: this.investigationsState });
   }
 
@@ -278,34 +278,35 @@ export class LiveEngine {
     const startedAt = new Date().toISOString();
     const insert = (status: string, x: Record<string, any> = {}) => this.pool.query(`
       INSERT INTO investigations (stop_id, machine_id, status, analyzer, started_at, finished_at, headline, what_happened, likely_cause,
-                                  where_to_look, checks, context_used, error, timeline, confidence, confidence_reason, key_events, data_used)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+                                  where_to_look, checks, context_used, error, timeline, confidence, confidence_reason, key_events, data_used, events_used)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
       ON CONFLICT (stop_id) DO UPDATE SET status = EXCLUDED.status, analyzer = EXCLUDED.analyzer, finished_at = EXCLUDED.finished_at,
         headline = EXCLUDED.headline, what_happened = EXCLUDED.what_happened, likely_cause = EXCLUDED.likely_cause,
         where_to_look = EXCLUDED.where_to_look, checks = EXCLUDED.checks, context_used = EXCLUDED.context_used, error = EXCLUDED.error,
         timeline = EXCLUDED.timeline, confidence = EXCLUDED.confidence, confidence_reason = EXCLUDED.confidence_reason,
-        key_events = EXCLUDED.key_events, data_used = EXCLUDED.data_used`,
+        key_events = EXCLUDED.key_events, data_used = EXCLUDED.data_used, events_used = EXCLUDED.events_used`,
       [stopId, machineId, status, x.analyzer ?? analyzerName(), startedAt, x.finished_at ?? null, x.headline ?? null,
        x.what_happened ?? null, x.likely_cause ?? null, x.where_to_look ?? null, x.checks ? JSON.stringify(x.checks) : null,
        x.context_used ?? null, x.error ?? null, x.timeline ? JSON.stringify(x.timeline) : null, x.confidence ?? null,
-       x.confidence_reason ?? null, x.key_event_times ? JSON.stringify(x.key_event_times) : null, x.data_used ?? null]);
+       x.confidence_reason ?? null, x.key_events ? JSON.stringify(x.key_events) : null, x.data_used ?? null, x.events_used ? JSON.stringify(x.events_used) : null]);
     let context: string[] = [];
+    let items: { t: string; text: string }[] = [];
     let dataUsed = "";
     try {
-      context = await this.contextLines(machineId, stoppedAt);
+      ({ ai: context, items } = await this.contextLines(machineId, stoppedAt));
       dataUsed = context.length
         ? `${context.length} machine events, ${context[0].slice(0, 8)}–${context.at(-1)!.slice(0, 8)} (the ${Math.round(CONTEXT_MS * SPEED / 60000)} min before the stop)`
         : "no events";
-      await insert("investigating", { context_used: context.join("\n"), data_used: dataUsed });
+      await insert("investigating", { context_used: context.join("\n"), data_used: dataUsed, events_used: items });
       await this.refreshInvestigations();
       this.emit("investigating", { stop_id: stopId, machine_id: machineId });
       const answer = await investigate(MACHINE_NAMES[machineId] ?? machineId, context);
       saveToCache(machineId, alarmNumber, answer);
-      await insert("done", { ...answer, context_used: context.join("\n"), data_used: dataUsed, finished_at: new Date().toISOString() });
+      await insert("done", { ...answer, context_used: context.join("\n"), data_used: dataUsed, events_used: items, finished_at: new Date().toISOString() });
     } catch (e) {
       // AI unreachable (for example no internet)? Fall back to the last answer saved on this Mac for the same fault.
       const cached = loadFromCache(machineId, alarmNumber);
-      if (cached) await insert("done", { ...cached, analyzer: "saved answer from an earlier run (AI not reachable)", context_used: context.join("\n"), data_used: dataUsed, finished_at: new Date().toISOString() });
+      if (cached) await insert("done", { ...cached, analyzer: "saved answer from an earlier run (AI not reachable)", context_used: context.join("\n"), data_used: dataUsed, events_used: items, key_events: [], finished_at: new Date().toISOString() });
       else await insert("failed", { error: (e as Error).message, finished_at: new Date().toISOString() });
     } finally {
       this.running.delete(stopId);
@@ -316,23 +317,29 @@ export class LiveEngine {
 
 
   // The events the AI is given: the minute before the stop and a few seconds after, oldest first.
-  private async contextLines(machineId: string, stoppedAt: string): Promise<string[]> {
+  // The events the AI is given: 2 min (machine time) before the stop and 5 s after, oldest first.
+  // Returns the lines the AI reads and the same events in plain words for the page (same count, same order).
+  private async contextLines(machineId: string, stoppedAt: string): Promise<{ ai: string[]; items: { t: string; text: string }[] }> {
     const from = new Date(Date.parse(stoppedAt) - CONTEXT_MS).toISOString();
-    const to = new Date(Date.parse(stoppedAt) + (5 / SPEED) * 1000).toISOString(); // and 5 s of machine time after it
+    const to = new Date(Date.parse(stoppedAt) + (5 / SPEED) * 1000).toISOString();
     const r = await this.pool.query(`
       SELECT source_time AS t, node_id, value_number, value_text, value_json FROM signal_readings
       WHERE machine_id = $1 AND reading_id LIKE 'live:%' AND source_time BETWEEN $2 AND $3 AND node_id = ANY($4)`, [machineId, from, to, FEED_NODES]);
     const a = await this.pool.query(`
       SELECT occurred_at AS t, alarm_number, level, is_active, message FROM alarm_events
       WHERE machine_id = $1 AND event_id LIKE 'live:%' AND occurred_at BETWEEN $2 AND $3`, [machineId, from, to]);
-    const lines: { t: string; s: string }[] = [];
-    for (const row of r.rows) { const d = describeReading(row); if (d) lines.push({ t: iso(row.t), s: d.text }); }
+    const lines: { t: string; ai: string; text: string }[] = [];
+    for (const row of r.rows) { const d = describeReading(row); if (d) lines.push({ t: iso(row.t), ai: d.text, text: d.text }); }
     for (const row of a.rows) {
       if (row.level !== "Error" && row.level !== "Warning") continue;
-      lines.push({ t: iso(row.t), s: `${row.is_active ? "ALARM ON" : "alarm off"} ${row.level} ${row.alarm_number}: ${row.message ?? ""}` });
+      const plain = plainAlarmText(row.alarm_number, row.message);
+      lines.push({ t: iso(row.t), ai: `${row.is_active ? "ALARM ON" : "alarm off"} ${row.level} ${row.alarm_number}: ${row.message ?? ""}`,
+        text: row.is_active ? `${row.level === "Error" ? "Alarm" : "Warning"}: ${plain}` : `Cleared: ${plain}` });
     }
-    return lines.sort((x, y) => x.t.localeCompare(y.t)).slice(-60).map((l) => `${l.t.slice(11, 22)}  ${l.s}`);
+    const kept = lines.sort((x, y) => x.t.localeCompare(y.t)).slice(-60);
+    return { ai: kept.map((l) => `${l.t.slice(11, 22)}  ${l.ai}`), items: kept.map((l) => ({ t: l.t, text: l.text })) };
   }
+
 }
 
 // The last good AI answer for each machine + fault, kept on this Mac (data/ai-cache.json) as an offline backup.

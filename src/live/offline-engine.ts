@@ -134,24 +134,21 @@ export class OfflineEngine {
     if (this.running.has(stopId) || this.investigations.some((i) => i.stop_id === stopId)) return;
     this.running.add(stopId);
     const from = Date.parse(stoppedAt) - (120 / SPEED) * 1000, to = Date.parse(stoppedAt) + (5 / SPEED) * 1000;
-    const lines: { t: string; s: string }[] = [];
-    for (const f of this.feed) if (f.machine_id === m && Date.parse(f.t) >= from && Date.parse(f.t) <= to && f.tone !== "clear" && !/^Cleared/.test(f.text)) lines.push({ t: f.t, s: f.text });
-    for (const a of this.alarms.get(m)!) {
-      const t = Date.parse(a.occurred_at);
-      if (t >= from && t <= to) lines.push({ t: a.occurred_at, s: `${a.is_active ? "ALARM ON" : "alarm off"} ${a.level} ${a.alarm_number}: ${a.message ?? ""}` });
-    }
-    const context = lines.sort((x, y) => x.t.localeCompare(y.t)).slice(-60).map((l) => `${l.t.slice(11, 22)}  ${l.s}`);
+    // The same events the feed showed, in plain words; the AI reads exactly these, so the count matches.
+    const items = this.feed.filter((f) => f.machine_id === m && Date.parse(f.t) >= from && Date.parse(f.t) <= to)
+      .slice(-60).map((f) => ({ t: f.t, text: f.text }));
+    const context = items.map((l) => `${l.t.slice(11, 22)}  ${l.text}`);
     const inv: any = { stop_id: stopId, machine_id: m, status: "investigating", started_at: new Date().toISOString(),
-      data_used: `${context.length} machine events (the 2 min before the stop)` };
+      data_used: `${context.length} machine events (the 2 min before the stop)`, events_used: items };
     this.investigations.push(inv);
     this.emit("stops", { stops: this.stopsState, investigations: this.investigations });
     try {
       const answer = await investigate(MACHINE_NAMES[m] ?? m, context, 25_000);
       saveToCache(m, alarm, answer);
-      Object.assign(inv, answer, { key_events: answer.key_event_times, status: "done", analyzer: "ai", finished_at: new Date().toISOString() });
+      Object.assign(inv, answer, { status: "done", analyzer: "ai", finished_at: new Date().toISOString() });
     } catch (e) {
       const cached = loadFromCache(m, alarm);
-      if (cached) Object.assign(inv, cached, { key_events: [], status: "done", analyzer: "saved answer from an earlier run (AI not reachable)", finished_at: new Date().toISOString() });
+      if (cached) Object.assign(inv, cached, { events_used: items, key_events: [], status: "done", analyzer: "saved answer from an earlier run (AI not reachable)", finished_at: new Date().toISOString() });
       else Object.assign(inv, { status: "failed", error: `AI not reachable and no saved answer yet (${(e as Error).message})`, finished_at: new Date().toISOString() });
     }
     this.running.delete(stopId);

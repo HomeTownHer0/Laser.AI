@@ -19,7 +19,7 @@ export interface Investigation {
   likely_cause: string;
   where_to_look: string;
   checks: string[];
-  key_event_times: string[];
+  key_events: { time: string; why: string }[];
 }
 
 export function analyzerName(): string {
@@ -44,7 +44,7 @@ export function buildPrompt(machineName: string, contextLines: string[]): string
     ` "likely_cause": "1 sentence, max 25 words",`,
     ` "where_to_look": "shop supply | machine | handling | operator",`,
     ` "checks": ["exactly 3 things to check, most likely first, max 12 words each"],`,
-    ` "key_event_times": ["the exact times of the 3 to 4 events that most directly led to the fault"]}`,
+    ` "key_events": [{"time": "exact time of one of the 3 to 4 events that most directly led to the fault", "why": "max 15 words: why this event is part of the fault chain"}]}`,
   ].join("\n");
 }
 
@@ -57,7 +57,8 @@ function parseAnswer(text: string): Investigation {
     timeline: Array.isArray(a.timeline) ? a.timeline.slice(0, 6).map((x: any) => ({ time: String(x.time ?? ""), event: String(x.event ?? "") })) : [],
     likely_cause: String(a.likely_cause),
     where_to_look: String(a.where_to_look ?? ""), checks: a.checks.map(String).slice(0, 5),
-    key_event_times: Array.isArray(a.key_event_times) ? a.key_event_times.map(String).slice(0, 5) : [],
+    key_events: (Array.isArray(a.key_events) ? a.key_events : []).slice(0, 5)
+      .map((k: any) => (typeof k === "string" ? { time: k, why: "" } : { time: String(k.time ?? ""), why: String(k.why ?? "") })),
   };
 }
 

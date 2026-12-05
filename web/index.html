@@ -113,6 +113,24 @@
   /* Events the AI says led to the fault */
   .feed li.key { background: color-mix(in srgb, var(--accent) 14%, transparent); border-left: 3px solid var(--accent); padding-left: 6px; color: var(--text); font-weight: 600; }
   .feed li.key::after { content: "led to fault"; grid-column: 3; font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+  .evlink { color: var(--info); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .evlink:hover { color: var(--text); }
+  #ev-panel { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  #ev-panel[hidden] { display: none; }
+  .ev-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; width: min(760px, 100%); max-height: 86vh; overflow: auto; padding: 22px 26px; }
+  .ev-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: -22px; background: var(--surface-2); padding: 4px 0 10px; }
+  .ev-head h3 { margin: 0; font-size: 20px; }
+  #ev-close { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 999px; width: 36px; height: 36px; font-size: 20px; cursor: pointer; }
+  #ev-body h4 { margin: 16px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .ev-note { color: var(--faint); font-size: 13px; margin: 0 0 6px; }
+  ul.ev { list-style: none; margin: 0; padding: 0; }
+  ul.ev li { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+  ul.ev li time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  ul.ev li b { font-weight: 500; display: block; }
+  ul.ev li span { color: var(--muted); font-size: 14px; display: block; margin-top: 2px; }
+  ul.ev li.key { border-left: 3px solid var(--accent); padding-left: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  ul.ev li.key b { font-weight: 700; }
+  ul.ev li.key span { color: #ffd38a; }
   .badge-offline { font-size: 12px; color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); border-radius: 999px; padding: 4px 10px; }
   @media (max-width: 900px) {
     .grid { grid-template-columns: 1fr; }
@@ -151,6 +169,11 @@
 
   <section class="grid" id="grid"></section>
 </main>
+<div id="ev-panel" hidden><div class="ev-card" role="dialog" aria-modal="true" aria-labelledby="ev-title">
+  <div class="ev-head"><h3 id="ev-title"></h3><button id="ev-close" aria-label="Close">×</button></div>
+  <div id="ev-body"></div>
+</div></div>
+
 <footer class="wrap">Causes in the stop list are worked out by our code from the machine's own alarms; investigations are written by AI from the collected data. Not affiliated with or endorsed by TRUMPF.</footer>
 
 <script>
@@ -245,7 +268,7 @@ function markKeyEvents() {
   for (const m of state.machines) {
     const cur = currentFault(m);
     const inv = cur && state.investigations.find((i) => i.stop_id === cur.stop_id && i.status === "done");
-    const keys = (inv && Array.isArray(inv.key_events) ? inv.key_events : []).map((k) => String(k).trim()).filter(Boolean);
+    const keys = keyTimes(inv);
     const items = [...el(m).querySelectorAll(".feed li[data-t]")];
     items.forEach((li) => li.classList.remove("key"));
     // One highlighted line per time the AI named (the oldest matching line at that moment).
@@ -255,6 +278,40 @@ function markKeyEvents() {
     }
   }
 }
+function keyTimes(inv) {
+  return (inv && Array.isArray(inv.key_events) ? inv.key_events : []).map((k) => String(typeof k === "string" ? k : k.time ?? "").trim()).filter(Boolean);
+}
+
+// The "N machine events" link in a report opens this panel: every event the AI read, in plain words,
+// the ones that led to the fault first with the AI's reason.
+function openEvents(stopId) {
+  const inv = state.investigations.find((i) => i.stop_id === stopId);
+  const items = Array.isArray(inv?.events_used) ? inv.events_used : [];
+  const machine = state.machines.find((m) => m.machine_id === inv?.machine_id)?.name ?? "";
+  const keys = (Array.isArray(inv?.key_events) ? inv.key_events : []).map((k) => (typeof k === "string" ? { time: k, why: "" } : k));
+  const match = (it) => keys.find((k) => k.time && it.t.slice(11, 22).startsWith(String(k.time).trim()));
+  const chain = [], others = [];
+  for (const it of items) {
+    const k = match(it);
+    if (k && !chain.some((c) => c.k === k)) chain.push({ it, k }); else others.push(it);
+  }
+  const row = (it, why, isKey) => `<li class="${isKey ? "key" : ""}"><time>${clock(it.t)}</time><div><b>${esc(it.text)}</b>${why ? `<span>${esc(why)}</span>` : ""}</div></li>`;
+  $("#ev-title").textContent = `${machine}: the ${items.length} machine events the AI read`;
+  $("#ev-body").innerHTML = `
+    ${chain.length ? `<h4>Led to the fault (${chain.length})</h4><ul class="ev">${chain.map((c) => row(c.it, c.k.why || "Named by the AI as part of the fault chain.", true)).join("")}</ul>` : ""}
+    <h4>Other events in the same window (${others.length})</h4>
+    <p class="ev-note">Background the AI also read, to see what was going on around the stop. Not named as causes.</p>
+    <ul class="ev">${others.map((it) => row(it, "", false)).join("")}</ul>`;
+  $("#ev-panel").hidden = false;
+}
+function closeEvents() { $("#ev-panel").hidden = true; }
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-events]");
+  if (a) { e.preventDefault(); openEvents(a.dataset.events); }
+  else if (e.target.id === "ev-panel" || e.target.closest("#ev-close")) closeEvents();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeEvents(); });
+
 // AI times are machine clock (UTC, hh:mm:ss.ss); show them like the feed does, in local time.
 function aiClock(t) {
   const d = new Date(`${new Date().toISOString().slice(0, 10)}T${String(t).slice(0, 12)}Z`);
@@ -316,14 +373,14 @@ function renderAI() {
     } else if (inv.status === "done") {
       const checks = Array.isArray(inv.checks) ? inv.checks : [];
       const chain = Array.isArray(inv.timeline) ? inv.timeline : [];
-      const n = (String(inv.data_used ?? "").match(/^(\d+)/) || [])[1];
+      const n = Array.isArray(inv.events_used) ? inv.events_used.length : (String(inv.data_used ?? "").match(/^(\d+)/) || [])[1];
       const offline = /saved answer/.test(inv.analyzer ?? "");
       box.innerHTML = `<div class="ai done"><div class="ai-head" style="display:flex;align-items:center">AI investigation</div>
         <h3>${esc(inv.headline)}</h3>
         ${chain.length ? `<ol class="chain">${chain.map((c) => `<li><time>${aiClock(c.time)}</time>${esc(c.event)}</li>`).join("")}</ol>` : `<p>${esc(inv.what_happened)}</p>`}
         <p><b>Likely cause:</b> ${esc(inv.likely_cause)}${inv.where_to_look ? ` <span style="color:var(--muted)">(look at: ${esc(inv.where_to_look)})</span>` : ""}</p>
         ${checks.length ? `<p class="label" style="margin-top:6px">Check</p><ul>${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
-        <div class="foot">Written by AI${offline ? " (saved answer, offline)" : ""} from ${n ? `${n} collected machine events` : "the collected data"} from just before the stop · ${clock(inv.finished_at ?? inv.started_at)}</div></div>`;
+        <div class="foot">Written by AI${offline ? " (saved answer, offline)" : ""} from ${n ? `<a href="#" class="evlink" data-events="${esc(inv.stop_id)}">${n} collected machine events</a>` : "the collected data"} from just before the stop · ${clock(inv.finished_at ?? inv.started_at)}</div></div>`;
     } else {
       const stop = state.stops.find((s) => s.stop_id === inv.stop_id);
       box.innerHTML = `<div class="ai idle"><div class="ai-head" style="color:var(--muted)">AI not available</div>

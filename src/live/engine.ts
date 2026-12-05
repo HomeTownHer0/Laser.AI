@@ -10,6 +10,7 @@ import { findStops, STOP_SIGNAL_NODES, type AlarmRow, type SignalRow } from "../
 import { describeAlarm, describeReading, FEED_NODES, plainAlarmText, type FeedLine } from "../plain-events.ts";
 import { plainCause } from "../plain-causes.ts";
 import { analyzerName, investigate } from "./investigate.ts";
+import { deleteLiveRows, KEEP_HOURS } from "./cleanup.ts";
 
 export const MACHINE_NAMES: Record<string, string> = { trulaser: "TruLaser", "trulaser-center": "TruLaser Center" };
 const ROLES: Record<string, string> = { trulaser: "Laser cutting machine", "trulaser-center": "Laser with automation cell" };
@@ -71,6 +72,11 @@ export class LiveEngine {
     every(1000, () => this.updateFeed(), "feed");
     every(5000, () => this.updatePipeline(), "pipeline");
     every(2000, () => this.updateStops(), "stops");
+    // Every 5 minutes: drop live rows older than LIVE_KEEP_HOURS (default 1 hour), so Supabase never fills up.
+    every(5 * 60_000, async () => {
+      const r = await deleteLiveRows(this.pool, new Date(Date.now() - KEEP_HOURS * 3600_000));
+      if (r.readings + r.alarms + r.stops) console.log(`Trimmed live data older than ${KEEP_HOURS} h: ${r.readings} readings, ${r.alarms} alarms, ${r.stops} stops.`);
+    }, "trim");
   }
 
   private async updateFeed() {
@@ -198,7 +204,8 @@ export class LiveEngine {
         ORDER BY i.started_at DESC LIMIT 1`, [machineId, alarmNumber, new Date(Date.now() - SAME_FAULT_REUSE_MS).toISOString()]);
       if (prior.rowCount) {
         const p = prior.rows[0];
-        await insert("done", { ...p, analyzer: `${p.analyzer} (same fault as ${iso(p.started_at).slice(11, 19)} UTC)`, checks: safeJson(p.checks), finished_at: new Date().toISOString() });
+        const base = String(p.analyzer).replace(/ \(same fault.*$/, "");
+        await insert("done", { ...p, analyzer: `${base} (same fault as before, answer reused)`, checks: safeJson(p.checks), finished_at: new Date().toISOString() });
         return;
       }
       const context = await this.contextLines(machineId, stoppedAt);

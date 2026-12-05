@@ -24,7 +24,8 @@
     "web": "node --experimental-strip-types --no-warnings src/web/server.ts",
     "ai:login": "node --experimental-strip-types --no-warnings src/live/ai-login.ts",
     "box:up": "docker compose -f docker/compose.yml up -d --build",
-    "box:down": "docker compose -f docker/compose.yml down"
+    "box:down": "docker compose -f docker/compose.yml down",
+    "live:clean": "node --experimental-strip-types --no-warnings src/live/clean.ts"
   },
   "keywords": [],
   "author": "",

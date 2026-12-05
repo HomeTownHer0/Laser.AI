@@ -8,18 +8,25 @@
 # (to the machines and to Supabase). The Supabase password comes from ../.env (never in git).
 name: laser-data
 
+# Container logs are capped (3 files of 5 MB each per container), so they can't fill up the Mac.
+x-logging: &small-logs
+  driver: json-file
+  options: { max-size: "5m", max-file: "3" }
+
 services:
   demo-trulaser:
     build: { context: .., dockerfile: docker/demo-server.Dockerfile }
     volumes:
       - ./replay-trulaser.xml:/app/ReplayConfiguration.xml:ro
     restart: unless-stopped
+    logging: *small-logs
 
   demo-center:
     build: { context: .., dockerfile: docker/demo-server.Dockerfile }
     volumes:
       - ./replay-trulaser-center.xml:/app/ReplayConfiguration.xml:ro
     restart: unless-stopped
+    logging: *small-logs
 
   collector:
     build: { context: .., dockerfile: docker/collector.Dockerfile }
@@ -28,3 +35,4 @@ services:
       MACHINES: "trulaser=opc.tcp://demo-trulaser:50000,trulaser-center=opc.tcp://demo-center:50000"
     depends_on: [demo-trulaser, demo-center]
     restart: unless-stopped
+    logging: *small-logs

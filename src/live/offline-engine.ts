@@ -10,7 +10,7 @@ import { plainCause } from "../plain-causes.ts";
 import { investigate } from "./investigate.ts";
 import { loadFromCache, MACHINE_NAMES, ROLES, saveToCache, type FeedItem } from "./engine.ts";
 
-const SPEED = Number(process.env.LIVE_REPLAY_SPEED ?? 40);
+const SPEED = Number(process.env.LIVE_REPLAY_SPEED ?? 25);
 type Listener = (event: string, data: unknown) => void;
 interface Row { kind: "reading" | "alarm"; machine_id: string; offset: number; raw: any }
 

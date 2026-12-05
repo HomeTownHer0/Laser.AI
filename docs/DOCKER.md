@@ -32,9 +32,9 @@ Docker Desktop must be running on the Mac.
 
 ## How fast it plays
 
-`playSpeedFactor="40"` in `docker/replay-*.xml` = 40x real time, for demos: the faults arrive about
-30 seconds after the box starts. (`"1"` = real time: the gas fault appears about 12 minutes after start.)
-The live dashboard is told the speed with `LIVE_REPLAY_SPEED` (default 40), so stop times and causes come
+`playSpeedFactor="25"` in `docker/replay-*.xml` = 25x real time, for demos: the faults arrive about
+40 seconds after the box starts. (`"1"` = real time: the gas fault appears about 12 minutes after start.)
+The live dashboard is told the speed with `LIVE_REPLAY_SPEED` (default 25), so stop times and causes come
 out in machine time. With the page's Start demo button the box runs only until both AI reports are in,
 then stops by itself. Live rows older than an hour are trimmed automatically.
 

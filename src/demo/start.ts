@@ -122,7 +122,7 @@ ok(`Page running at ${URL}${offline ? " (OFFLINE BACKUP)" : ""}`);
 spawnSync("open", [URL]);
 console.log(`
 Ready. The browser is opening ${URL}.
-Press "Start demo" on the page. The faults come in about a minute; when both AI reports are in, the
+Press "Start demo" on the page. The faults come in about 40 seconds; when both AI reports are in, the
 machines pause and the reports stay on screen. Press "Reset" to get ready for the next run.
 
 When you are done:  npm run demo:stop

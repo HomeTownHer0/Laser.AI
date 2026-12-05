@@ -22,8 +22,8 @@ Docker box (2 machines + collector) → Supabase → live engine on this Mac →
 The easy way:
 
 1. `npm run demo` (checks everything, then opens the page on "Ready")
-2. On the page press **Start demo**. Both machines replay from the beginning at 40x. The faults come in
-   about 30 seconds; the AI reports appear about 10 seconds later. Then the machines pause and the
+2. On the page press **Start demo**. Both machines replay from the beginning at 25x. The faults come in
+   about 40 seconds; the AI reports appear about 10 seconds later. Then the machines pause and the
    reports stay on screen, with the events that led to each fault highlighted in the feed.
 3. Press **Reset** to clear everything and get back to Ready. Nothing loops by itself.
 

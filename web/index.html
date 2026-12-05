@@ -289,7 +289,7 @@ function renderStatus() {
       if (/running/.test(lastRun.text)) { c = "var(--run)"; title = "Cutting"; alive = true; }
       else { c = "var(--idle)"; title = "Idle"; }
       const prog = state.feed.filter((f) => f.machine_id === m.machine_id && f.text.startsWith("Program loaded")).at(-1);
-      sub = prog ? esc(prog.text.replace("Program loaded: ", "Program ")) : "";
+      sub = prog ? esc(prog.text.replace("Program loaded: ", "")) : "";
     } else if (state.feed.some((f) => f.machine_id === m.machine_id)) {
       title = "Starting up"; sub = "Homing, checks, loading";
     }

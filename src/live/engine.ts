@@ -18,8 +18,8 @@ import { boxIsRunning, startBox, stopBox } from "./box.ts";
 export const MACHINE_NAMES: Record<string, string> = { trulaser: "TruLaser", "trulaser-center": "TruLaser Center" };
 export const ROLES: Record<string, string> = { trulaser: "Laser cutting machine", "trulaser-center": "Laser with automation cell" };
 // How much faster than real time the machines are playing. The demo box replays the recordings
-// fast (docker/replay-*.xml, 40x). For a real machine set LIVE_REPLAY_SPEED=1 in .env.
-const SPEED = Number(process.env.LIVE_REPLAY_SPEED ?? 40);
+// fast (docker/replay-*.xml, 25x). For a real machine set LIVE_REPLAY_SPEED=1 in .env.
+const SPEED = Number(process.env.LIVE_REPLAY_SPEED ?? 25);
 const STOP_WINDOW_MS = 10 * 60_000;      // stop rules look at the last 10 minutes (wall clock)
 const CONTEXT_MS = (120 / SPEED) * 1000; // the AI gets the 2 minutes of machine time before the stop
 const SETTLE_MS = 3_000;                 // wait for the alarm that explains the stop to arrive

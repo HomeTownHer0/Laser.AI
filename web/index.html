@@ -92,11 +92,41 @@
   .num { text-align: right; }
   .table-scroll { overflow-x: auto; }
 
+  /* Simple first screen */
+  .simple { padding: 64px 0 28px; }
+  .status-line { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--alarm); border: 1px solid color-mix(in srgb, var(--alarm) 35%, transparent);
+    border-radius: 999px; padding: 6px 14px; margin-bottom: 26px; }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--alarm); box-shadow: 0 0 0 0 var(--alarm); animation: pulse 2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--alarm) 60%, transparent); } 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .simple h1 { font-size: clamp(36px, 6vw, 68px); margin-bottom: 44px; }
+  .trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .tile { background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: 18px; padding: 24px; min-height: 190px;
+    display: flex; flex-direction: column; gap: 14px; }
+  .tile-head { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .tile-big { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+  .tile-big.alarm { color: var(--alarm); } .tile-big.warn { color: var(--warn); } .tile-big.ok { color: var(--ok); }
+  .steps { display: flex; gap: 6px; }
+  .steps span { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+  .steps .ok { background: var(--ok); } .steps .warn { background: var(--warn); } .steps .alarm { background: var(--alarm); }
+  .tile-sub { font-size: 13px; color: var(--muted); margin-top: auto; }
+  .order-tile .status { align-self: flex-start; font-size: 13px; padding: 6px 12px; }
+  .foot-note { color: var(--faint); font-size: 12px; margin: 18px 0 0; }
+
+  details.more { border-top: 1px solid var(--line); margin-top: 28px; }
+  details.more summary { cursor: pointer; list-style: none; padding: 20px 0; color: var(--muted); font-size: 14px; font-weight: 600; }
+  details.more summary::-webkit-details-marker { display: none; }
+  details.more summary::after { content: " ↓"; }
+  details.more[open] summary::after { content: " ↑"; }
+  details.more summary:hover { color: var(--text); }
+  .notes { color: var(--faint); font-size: 12px; margin: 16px 0 0; }
+
   footer { color: var(--faint); font-size: 12px; padding: 28px 0 48px; }
   .error { color: var(--alarm); padding: 40px 0; }
 
   @media (max-width: 900px) {
-    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .grid-2, .grid-3, .trio { grid-template-columns: 1fr; }
+    .tile { min-height: 0; }
     .kpis { grid-template-columns: repeat(2, 1fr); }
     .wrap { padding: 0 16px; }
     header .pills .pill:not(.real) { display: none; }
@@ -108,8 +138,6 @@
   <div class="wrap">
     <div class="brand"><i></i>Laser Data <span style="color:var(--muted);font-weight:500">· Gas Watch</span></div>
     <div class="pills">
-      <span class="pill real">Machine data: real</span>
-      <span class="pill sim">Stock &amp; orders: simulated</span>
       <span class="pill">Read-only</span>
     </div>
   </div>
@@ -138,18 +166,28 @@ function render(d) {
   const order = d.orders[0];
 
   $("#app").innerHTML = `
-    <section class="hero">
-      <p class="eyebrow">${esc(d.machine.display_name)} · times in UTC</p>
-      <h1>A gas pressure drop stopped <em>${esc(inc.program_name)}</em> in ${Number(inc.seconds_to_program_stop).toFixed(1)} seconds.</h1>
-      <p class="lede">Cutting air fell first, nitrogen followed. Our code found it in the raw machine data, the AI explained it, and a person approved the nitrogen reorder.</p>
+    <section class="simple">
+      <div class="status-line"><span class="pulse"></span>Gas incident ·${esc(d.machine.machine_id.replace("trulaser-demo-", "TruLaser ").toUpperCase())}</div>
+      <h1>Gas pressure dropped.<br><em>${esc(inc.program_name)}</em> stopped after ${Number(inc.seconds_to_program_stop).toFixed(1)} s.</h1>
+
+      <div class="trio">
+        ${supplyTile("Cutting air", ["OK", "Below 5 bar"], d.gasAlarms, ["7190021", "7190027"], () => 1)}
+        ${supplyTile("Nitrogen", ["OK", "Below 27 bar", "Below 11 bar"], d.gasAlarms, ["7090007", "7190007"], (n) => (n === "7190007" ? 2 : 1))}
+        <div class="tile order-tile">
+          <div class="tile-head">Reorder <span class="tag sim">sim</span></div>
+          ${order ? `
+            <div class="tile-big">${order.quantity} N₂ bundle · $${order.total_usd}</div>
+            <span class="status ${esc(order.status)}">${order.status === "placed" ? "✓ Approved by " + esc(order.decided_by) : esc(order.status.replace("_", " "))}</span>
+          ` : `<div class="tile-big">No order</div>`}
+        </div>
+      </div>
+
+      <p class="foot-note">From a real TruLaser recording, 9 Mar 2021 (UTC). Stock and orders are simulated.</p>
     </section>
 
-    <section class="kpis">
-      <div class="kpi"><b>${d.gasStatus.beam_on_seconds} s</b><span>Beam-on in ${Math.round(d.gasStatus.data_seconds / 60 * 10) / 10} min of data <span class="tag real">real</span></span></div>
-      <div class="kpi"><b>${d.programs.length}</b><span>Program runs <span class="tag real">real</span></span></div>
-      <div class="kpi"><b>${d.incidents.length}</b><span>Gas incident, ${inc.duration_seconds} s <span class="tag real">real</span></span></div>
-      <div class="kpi"><b>${n2.on_hand} / ${n2.reorder_point}</b><span>N₂ bundles on shelf / reorder point <span class="tag sim">sim</span></span></div>
-    </section>
+    <details class="more">
+      <summary>Show details</summary>
+      <div class="more-body">
 
     <section class="grid-2">
       <div class="card lanes">
@@ -221,12 +259,37 @@ function render(d) {
             <td>${p.sheet_thickness_mm ? `${p.sheet_thickness_mm} mm ${esc(p.sheet_material)}` : ""}</td>
           </tr>`).join("")}</tbody>
       </table></div>
-    </section>`;
+    </section>
+    <p class="notes">${d.notes.map(esc).join(" ")} Read from: ${esc(d.source)}.</p>
+      </div>
+    </details>`;
 
-  $("#foot").innerHTML = `${d.notes.map(esc).join(" ")} Read from: ${esc(d.source)}. Not affiliated with or endorsed by TRUMPF.`;
+  $("#foot").innerHTML = `Not affiliated with or endorsed by TRUMPF.`;
 
   drawLanes(d, inc, run);
   drawTimeline(d, inc, run);
+}
+
+// One simple tile per gas supply: the worst level it reached, shown as a row of steps,
+// and whether it is clear again. levelOf(alarm number) -> step index (1 = first step below OK).
+function supplyTile(name, steps, alarms, numbers, levelOf) {
+  const mine = alarms.filter((a) => numbers.includes(a.alarm_number));
+  const worstStep = mine.filter((a) => a.is_active === 1).reduce((w, a) => Math.max(w, levelOf(a.alarm_number)), 0);
+  const active = new Set();
+  let clearedAt = null;
+  for (const a of mine) {
+    a.is_active === 1 ? active.add(a.alarm_number) : active.delete(a.alarm_number);
+    clearedAt = active.size === 0 ? a.occurred_at : null;
+  }
+  const lowest = steps[worstStep];
+  const tone = worstStep === 0 ? "ok" : worstStep === steps.length - 1 ? "alarm" : "warn";
+  return `
+    <div class="tile">
+      <div class="tile-head">${esc(name)} <span class="tag real">real</span></div>
+      <div class="tile-big ${tone}">${worstStep === 0 ? "OK" : esc(lowest)}</div>
+      <div class="steps">${steps.map((s, i) => `<span class="${i === 0 ? "ok" : i <= worstStep ? (i === steps.length - 1 ? "alarm" : "warn") : ""}" title="${esc(s)}"></span>`).join("")}</div>
+      <div class="tile-sub">${worstStep === 0 ? "No alarms" : clearedAt ? `Lowest reported · back to OK at ${hms(clearedAt)}` : "Still low"}</div>
+    </div>`;
 }
 
 // Turn on/off alarm events into coloured stretches of time, one lane per supply.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Used only inside Docker: replaces TRUMPF's ReplayConfiguration.xml for the TruLaser Center container. -->
+<configuration>
+    <endpoint url="opc.tcp://0.0.0.0:50000"/>
+    <execution sourceFileName="recordTruLaserCenter.json" playSpeedFactor="1"/>
+</configuration>

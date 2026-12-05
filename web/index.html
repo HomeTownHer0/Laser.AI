@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laser Data · Gas Watch</title>
+<style>
+  :root {
+    --bg: #0a0b0d;
+    --surface: #121418;
+    --surface-2: #181b20;
+    --line: #23272e;
+    --text: #f3f5f8;
+    --muted: #8b93a1;
+    --faint: #5b6370;
+    --accent: #ffb224;      /* one accent: amber */
+    --alarm: #ff5a4e;
+    --warn: #ffb224;
+    --ok: #3ccf8e;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; line-height: 1.45;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid var(--line); }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+  .pill.real { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+  .pill.sim { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+
+  .hero { padding: 56px 0 32px; }
+  .eyebrow { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+  h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.05; letter-spacing: -0.03em; margin: 0 0 16px; font-weight: 700; max-width: 900px; }
+  h1 em { font-style: normal; color: var(--accent); }
+  .lede { color: var(--muted); font-size: 18px; max-width: 760px; margin: 0; }
+
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 32px 0; }
+  .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+  .kpi b { display: block; font-size: 30px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .kpi span { color: var(--muted); font-size: 13px; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
+  .card h2 { font-size: 15px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .card .sub { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+  .tag { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 6px; padding: 2px 7px; margin-left: 8px; vertical-align: 2px; }
+  .tag.real { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+  .tag.sim { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+  .grid-2 { display: grid; grid-template-columns: 1.7fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+
+  /* Lanes chart */
+  .lanes svg { width: 100%; height: auto; display: block; }
+  .lanes text { fill: var(--muted); font-size: 11px; font-family: inherit; }
+  .lanes .lane-label { fill: var(--text); font-size: 12px; font-weight: 600; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+  /* Timeline */
+  .timeline { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow: auto; }
+  .timeline li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .timeline li:last-child { border-bottom: 0; }
+  .timeline time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; }
+
+  /* Rows of numbers */
+  .rows { display: grid; gap: 8px; font-size: 13px; }
+  .rows div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); padding-bottom: 7px; }
+  .rows div:last-child { border-bottom: 0; }
+  .rows span { color: var(--muted); }
+  .rows b { font-variant-numeric: tabular-nums; text-align: right; }
+  .big { font-size: 40px; font-weight: 700; letter-spacing: -0.03em; margin: 4px 0 14px; }
+  .big small { font-size: 15px; color: var(--muted); font-weight: 500; letter-spacing: 0; }
+  .status { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 4px 10px; }
+  .status.placed { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
+  .status.waiting_approval { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+  .status.rejected, .status.blocked { background: color-mix(in srgb, var(--alarm) 15%, transparent); color: var(--alarm); }
+  .reason { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; padding: 0 8px 10px 0; }
+  td { padding: 9px 8px 9px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  tr.hit td { color: var(--text); }
+  tr.hit td:first-child { box-shadow: inset 3px 0 0 var(--alarm); padding-left: 10px; }
+  .num { text-align: right; }
+  .table-scroll { overflow-x: auto; }
+
+  footer { color: var(--faint); font-size: 12px; padding: 28px 0 48px; }
+  .error { color: var(--alarm); padding: 40px 0; }
+
+  @media (max-width: 900px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .wrap { padding: 0 16px; }
+    header .pills .pill:not(.real) { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand"><i></i>Laser Data <span style="color:var(--muted);font-weight:500">· Gas Watch</span></div>
+    <div class="pills">
+      <span class="pill real">Machine data: real</span>
+      <span class="pill sim">Stock &amp; orders: simulated</span>
+      <span class="pill">Read-only</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap" id="app"><p class="lede" style="padding:60px 0">Loading the online logbook…</p></main>
+
+<footer class="wrap" id="foot"></footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const hms = (t) => new Date(t).toISOString().slice(11, 19);
+const ms = (t) => Date.parse(t);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+fetch("/api/snapshot").then((r) => r.json()).then((d) => {
+  if (d.error) throw new Error(d.error);
+  render(d);
+}).catch((e) => { $("#app").innerHTML = `<p class="error">Could not read the online logbook: ${esc(e.message)}</p>`; });
+
+function render(d) {
+  const inc = d.incidents[0];
+  const run = d.programs.find((p) => p.run_id === inc?.run_id);
+  const n2 = d.gasStatus.parts[0];
+  const order = d.orders[0];
+
+  $("#app").innerHTML = `
+    <section class="hero">
+      <p class="eyebrow">${esc(d.machine.display_name)} · times in UTC</p>
+      <h1>A gas pressure drop stopped <em>${esc(inc.program_name)}</em> in ${Number(inc.seconds_to_program_stop).toFixed(1)} seconds.</h1>
+      <p class="lede">Cutting air fell first, nitrogen followed. Our code found it in the raw machine data, the AI explained it, and a person approved the nitrogen reorder.</p>
+    </section>
+
+    <section class="kpis">
+      <div class="kpi"><b>${d.gasStatus.beam_on_seconds} s</b><span>Beam-on in ${Math.round(d.gasStatus.data_seconds / 60 * 10) / 10} min of data <span class="tag real">real</span></span></div>
+      <div class="kpi"><b>${d.programs.length}</b><span>Program runs <span class="tag real">real</span></span></div>
+      <div class="kpi"><b>${d.incidents.length}</b><span>Gas incident, ${inc.duration_seconds} s <span class="tag real">real</span></span></div>
+      <div class="kpi"><b>${n2.on_hand} / ${n2.reorder_point}</b><span>N₂ bundles on shelf / reorder point <span class="tag sim">sim</span></span></div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card lanes">
+        <h2>Gas incident, lane by lane <span class="tag real">real</span></h2>
+        <p class="sub">The machine reports when a pressure crosses a set point, not a continuous bar reading. Each lane shows the worst state reported at that moment.</p>
+        <div id="lanes"></div>
+        <div class="legend">
+          <span><i style="background:var(--ok)"></i>OK / running</span>
+          <span><i style="background:var(--warn)"></i>Warning</span>
+          <span><i style="background:var(--alarm)"></i>Error / stopped</span>
+          <span><i style="background:var(--line)"></i>Idle</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>What happened <span class="tag real">real</span></h2>
+        <p class="sub">Alarms and program changes, in order</p>
+        <ul class="timeline" id="timeline"></ul>
+      </div>
+    </section>
+
+    <section class="grid-3">
+      <div class="card">
+        <h2>Nitrogen supply <span class="tag sim">sim stock</span></h2>
+        <p class="sub">${esc(n2.name)}</p>
+        <div class="big">${n2.on_hand} <small>bundle on the shelf</small></div>
+        <div class="rows">
+          <div><span>Beam-on per day</span><b>${d.gasStatus.beam_on_hours_per_day} h</b></div>
+          <div><span>Use per day</span><b>${n2.units_used_per_day} bundles</b></div>
+          <div><span>Delivery time</span><b>${n2.lead_time_days} days</b></div>
+          <div><span>Reorder point</span><b>${n2.reorder_point}</b></div>
+          <div><span>Reorder?</span><b style="color:${n2.needs_reorder ? "var(--accent)" : "var(--ok)"}">${n2.needs_reorder ? "Yes" : "No"}</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Order <span class="tag sim">simulated</span></h2>
+        <p class="sub">Proposed by ${order?.proposed_by === "ai" ? "the AI" : esc(order?.proposed_by)}, approved by a person</p>
+        ${order ? `
+          <span class="status ${esc(order.status)}">${esc(order.status.replace("_", " ").toUpperCase())}</span>
+          <div class="big">$${order.total_usd} <small>${order.quantity} × ${esc(order.part_id)}</small></div>
+          <div class="rows">
+            <div><span>Supplier</span><b>${esc(n2.supplier_name)}</b></div>
+            <div><span>Decided by</span><b>${esc(order.decided_by ?? "waiting")}</b></div>
+            <div><span>Invoice</span><b>${esc(order.invoice_number ?? "-")}</b></div>
+          </div>` : `<p class="sub">No orders yet.</p>`}
+      </div>
+      <div class="card">
+        <h2>Guard rails</h2>
+        <p class="sub">Enforced in code, not by the AI</p>
+        <div class="rows">
+          <div><span>Auto-ordering</span><b style="color:${d.settings.auto_order_enabled === "1" ? "var(--accent)" : "var(--ok)"}">${d.settings.auto_order_enabled === "1" ? "ON" : "OFF"}</b></div>
+          <div><span>Spending cap</span><b>$${esc(d.settings.spending_cap_usd)}</b></div>
+          <div><span>Every order</span><b>needs a person</b></div>
+          <div><span>Unapproved supplier</span><b>blocked</b></div>
+          <div><span>Machine access</span><b>read-only</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-bottom:12px">
+      <h2>Program runs <span class="tag real">real</span></h2>
+      <p class="sub">Built by our code from the raw signals. The red line is the run the gas incident stopped.</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Start</th><th>Program</th><th>Result</th><th class="num">Run s</th><th class="num">Beam-on s</th><th>Sheet</th></tr></thead>
+        <tbody>${d.programs.map((p) => `
+          <tr class="${p.run_id === inc.run_id ? "hit" : ""}">
+            <td>${hms(p.started_at)}</td><td>${esc(p.program_name)}</td>
+            <td>${esc(p.end_state)}${p.stop_reason ? ` · stopped by ${esc(p.stop_reason.toLowerCase())}` : ""}</td>
+            <td class="num">${p.net_run_seconds ?? "-"}</td><td class="num">${p.beam_on_seconds ?? "-"}</td>
+            <td>${p.sheet_thickness_mm ? `${p.sheet_thickness_mm} mm ${esc(p.sheet_material)}` : ""}</td>
+          </tr>`).join("")}</tbody>
+      </table></div>
+    </section>`;
+
+  $("#foot").innerHTML = `${d.notes.map(esc).join(" ")} Read from: ${esc(d.source)}. Not affiliated with or endorsed by TRUMPF.`;
+
+  drawLanes(d, inc, run);
+  drawTimeline(d, inc, run);
+}
+
+// Turn on/off alarm events into coloured stretches of time, one lane per supply.
+function laneSegments(alarms, numbers, levelOf, t0, t1) {
+  const active = new Set();
+  const changes = [];
+  for (const a of alarms) {
+    if (!numbers.includes(a.alarm_number)) continue;
+    a.is_active === 1 ? active.add(a.alarm_number) : active.delete(a.alarm_number);
+    changes.push({ t: ms(a.occurred_at), state: worst([...active].map(levelOf)) });
+  }
+  const segs = [];
+  let from = t0, state = "ok";
+  for (const c of changes) {
+    if (c.t > from) segs.push({ from, to: c.t, state });
+    from = Math.max(from, c.t); state = c.state;
+  }
+  segs.push({ from, to: t1, state });
+  return segs;
+}
+const RANK = { ok: 0, warn: 1, alarm: 2 };
+const worst = (states) => states.reduce((w, s) => (RANK[s] > RANK[w] ? s : w), "ok");
+
+function drawLanes(d, inc, run) {
+  const t0 = ms(inc.started_at) - 60_000, t1 = ms(inc.ended_at) + 12_000;
+  const W = 760, left = 150, right = 12, laneH = 34, gap = 14, top = 10;
+  const x = (t) => left + ((t - t0) / (t1 - t0)) * (W - left - right);
+  const color = { ok: css("--ok"), warn: css("--warn"), alarm: css("--alarm"), idle: css("--line") };
+
+  const stop = d.programSignals.find((s) => s.node_id === "35.StoppedMalfunction" && s.value_number === 1 && ms(s.source_time) >= ms(run.started_at));
+  const lanes = [
+    { label: run.program_name, sub: "program", segs: [
+      { from: t0, to: ms(run.started_at), state: "idle" },
+      { from: ms(run.started_at), to: ms(stop.source_time), state: "ok" },
+      { from: ms(stop.source_time), to: ms(run.ended_at), state: "alarm" },
+      { from: ms(run.ended_at), to: t1, state: "idle" },
+    ] },
+    { label: "Cutting air", sub: "7190021 · below 5 bar", segs: laneSegments(d.gasAlarms, ["7190021"], () => "alarm", t0, t1) },
+    { label: "Machine air", sub: "7190027 · too low", segs: laneSegments(d.gasAlarms, ["7190027"], () => "alarm", t0, t1) },
+    { label: "Nitrogen", sub: "below 27 · below 11 bar", segs: laneSegments(d.gasAlarms, ["7090007", "7190007"], (n) => (n === "7190007" ? "alarm" : "warn"), t0, t1) },
+  ];
+
+  const H = top + lanes.length * (laneH + gap) + 26;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gas incident lanes">`;
+  lanes.forEach((lane, i) => {
+    const y = top + i * (laneH + gap);
+    svg += `<text class="lane-label" x="0" y="${y + 15}">${esc(lane.label)}</text><text x="0" y="${y + 29}">${esc(lane.sub)}</text>`;
+    for (const s of lane.segs) {
+      if (s.to <= s.from) continue;
+      svg += `<rect x="${x(s.from)}" y="${y + 4}" width="${Math.max(1, x(s.to) - x(s.from) - 1)}" height="${laneH - 8}" rx="5" fill="${color[s.state]}" opacity="${s.state === "ok" || s.state === "idle" ? 0.55 : 0.95}"/>`;
+    }
+  });
+  // Time axis every 30 s.
+  const axisY = top + lanes.length * (laneH + gap) + 6;
+  for (let t = Math.ceil(t0 / 30000) * 30000; t <= t1; t += 30000) {
+    svg += `<line x1="${x(t)}" x2="${x(t)}" y1="${top}" y2="${axisY}" stroke="${css("--line")}" stroke-dasharray="2 4"/>`;
+    svg += `<text x="${x(t)}" y="${axisY + 14}" text-anchor="middle">${hms(t)}</text>`;
+  }
+  // Marker: program stopped.
+  svg += `<line x1="${x(ms(stop.source_time))}" x2="${x(ms(stop.source_time))}" y1="${top}" y2="${axisY}" stroke="${css("--text")}" stroke-width="1.5"/>`;
+  svg += `</svg>`;
+  $("#lanes").innerHTML = svg;
+}
+
+function drawTimeline(d, inc, run) {
+  const t0 = ms(run.started_at), t1 = ms(inc.ended_at);
+  const items = [];
+  for (const a of d.gasAlarms) {
+    items.push({ t: a.occurred_at, color: a.is_active ? (a.level === "Warning" ? "var(--warn)" : "var(--alarm)") : "var(--ok)",
+      text: `${a.is_active ? "" : "Cleared: "}${esc(a.label)} <span style="color:var(--faint)">${esc(a.level)} ${esc(a.alarm_number)}</span>` });
+  }
+  const label = { "35.Running": "Program running", "35.StoppedMalfunction": "Program stopped by malfunction", "35.Aborted": "Program aborted", "70": "Feed hold on" };
+  for (const s of d.programSignals) {
+    const tt = ms(s.source_time);
+    if (tt < t0 || tt > t1 || s.value_number !== 1 || !label[s.node_id]) continue;
+    items.push({ t: s.source_time, color: s.node_id === "35.Running" ? "var(--ok)" : "var(--text)", text: `${label[s.node_id]} <span style="color:var(--faint)">${esc(run.program_name)}</span>` });
+  }
+  items.sort((a, b) => ms(a.t) - ms(b.t));
+  $("#timeline").innerHTML = items.map((i) => `<li><time>${hms(i.t)}</time><div><span class="dot" style="background:${i.color}"></span>${i.text}</div></li>`).join("");
+}
+</script>
+</body>
+</html>

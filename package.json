@@ -19,7 +19,8 @@
     "mcp:orders:test": "node --experimental-strip-types --no-warnings src/mcp-orders-test.ts",
     "mcp:call": "node --experimental-strip-types --no-warnings src/mcp-call.ts",
     "setup:supabase": "node --experimental-strip-types --no-warnings src/setup-supabase.ts",
-    "push:supabase": "node --experimental-strip-types --no-warnings src/push-to-supabase.ts"
+    "push:supabase": "node --experimental-strip-types --no-warnings src/push-to-supabase.ts",
+    "web": "node --experimental-strip-types --no-warnings src/web/server.ts"
   },
   "keywords": [],
   "author": "",

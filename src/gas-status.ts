@@ -81,31 +81,10 @@ export function computeGasStatus(db: DatabaseSync, machineId?: string): GasStatu
     SELECT p.*, s.on_hand, sup.is_approved
     FROM parts p JOIN stock s ON s.part_id = p.part_id JOIN suppliers sup ON sup.supplier_id = p.supplier_id
     WHERE p.category = 'gas' ORDER BY p.part_id`).all() as any[];
-  const parts: GasPartStatus[] = rows.map((p) => {
-    const usePerDay = beamHoursPerDay / p.life_beam_on_hours;
-    const reorderPoint = usePerDay * p.lead_time_days + p.safety_stock;
-    const needs = p.on_hand <= reorderPoint;
-    const qty = needs ? Math.floor(reorderPoint - p.on_hand) + 1 : 0;
-    return {
-      part_id: p.part_id, name: p.name, unit: p.unit, supplier_id: p.supplier_id,
-      supplier_approved: p.is_approved === 1, unit_price_usd: p.unit_price_usd, on_hand: p.on_hand,
-      life_beam_on_hours: p.life_beam_on_hours, lead_time_days: p.lead_time_days, safety_stock: p.safety_stock,
-      units_used_per_day: round(usePerDay, 4),
-      reorder_point: round(reorderPoint),
-      days_of_stock: usePerDay > 0 ? round(p.on_hand / usePerDay, 1) : Infinity,
-      needs_reorder: needs,
-      suggested_quantity: qty,
-      suggested_total_usd: qty * p.unit_price_usd,
-      is_simulated: true,
-    };
-  });
+  const parts: GasPartStatus[] = rows.map((p) => gasPartStatus(p, beamHoursPerDay));
 
   const inc = db.prepare("SELECT * FROM gas_incidents WHERE machine_id = ? ORDER BY started_at DESC LIMIT 1").get(machine) as any;
-  const notes = [
-    "Stock, prices, part life, delivery times and machine hours per day are SIMULATED.",
-    "Beam-on time and gas incidents are REAL, from the TRUMPF TruLaser recording (9 Mar 2021, about 14.5 minutes).",
-    "Compressed air comes from the shop compressor: it is checked, not ordered.",
-  ];
+  const notes = GAS_NOTES;
   return {
     machine_id: machine,
     data_seconds: dataSeconds,
@@ -123,6 +102,38 @@ export function computeGasStatus(db: DatabaseSync, machineId?: string): GasStatu
     parts,
     notes,
   };
+}
+
+export const GAS_NOTES = [
+  "Stock, prices, part life, delivery times and machine hours per day are SIMULATED.",
+  "Beam-on time and gas incidents are REAL, from the TRUMPF TruLaser recording (9 Mar 2021, about 14.5 minutes).",
+  "Compressed air comes from the shop compressor: it is checked, not ordered.",
+];
+
+export function machineHoursPerDay(): number {
+  return JSON.parse(readFileSync(SIM_FILE, "utf8")).assumptions.machine_hours_per_day;
+}
+
+// Steps 3-6 for one part. Pure math, no database: used by the command line and the web page alike.
+export function gasPartStatus(p: any, beamHoursPerDay: number): GasPartStatus {
+  {
+    const usePerDay = beamHoursPerDay / p.life_beam_on_hours;
+    const reorderPoint = usePerDay * p.lead_time_days + p.safety_stock;
+    const needs = p.on_hand <= reorderPoint;
+    const qty = needs ? Math.floor(reorderPoint - p.on_hand) + 1 : 0;
+    return {
+      part_id: p.part_id, name: p.name, unit: p.unit, supplier_id: p.supplier_id,
+      supplier_approved: p.is_approved === 1, unit_price_usd: p.unit_price_usd, on_hand: p.on_hand,
+      life_beam_on_hours: p.life_beam_on_hours, lead_time_days: p.lead_time_days, safety_stock: p.safety_stock,
+      units_used_per_day: round(usePerDay, 4),
+      reorder_point: round(reorderPoint),
+      days_of_stock: usePerDay > 0 ? round(p.on_hand / usePerDay, 1) : Infinity,
+      needs_reorder: needs,
+      suggested_quantity: qty,
+      suggested_total_usd: qty * p.unit_price_usd,
+      is_simulated: true,
+    };
+  }
 }
 
 // Print it when run directly.

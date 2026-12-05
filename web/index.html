@@ -273,13 +273,16 @@ function markKeyEvents() {
     items.forEach((li) => li.classList.remove("key"));
     // One highlighted line per time the AI named (the oldest matching line at that moment).
     for (const k of keys) {
-      const hit = items.filter((li) => li.dataset.t === k || li.dataset.t.startsWith(k)).at(-1);
+      // Same moment and same event (the report says "Alarm: …", the feed shows the event text itself).
+      const plain = k.text.replace(/^(Alarm|Warning): /, "");
+      const hit = items.filter((li) => li.dataset.t === k.t && li.textContent.includes(plain)).at(-1)
+        ?? items.filter((li) => li.dataset.t === k.t).at(-1);
       if (hit) hit.classList.add("key");
     }
   }
 }
 function keyTimes(inv) {
-  return (inv && Array.isArray(inv.key_events) ? inv.key_events : []).map((k) => String(typeof k === "string" ? k : k.time ?? "").trim()).filter(Boolean);
+  return keyChain(inv, Array.isArray(inv?.events_used) ? inv.events_used : []).map((c) => ({ t: c.it.t.slice(11, 22), text: c.it.text }));
 }
 
 // The "N machine events" link in a report opens this panel: every event the AI read, in plain words,
@@ -288,21 +291,18 @@ function openEvents(stopId) {
   const inv = state.investigations.find((i) => i.stop_id === stopId);
   const items = Array.isArray(inv?.events_used) ? inv.events_used : [];
   const machine = state.machines.find((m) => m.machine_id === inv?.machine_id)?.name ?? "";
-  const keys = (Array.isArray(inv?.key_events) ? inv.key_events : []).map((k) => (typeof k === "string" ? { time: k, why: "" } : k));
-  const match = (it) => keys.find((k) => k.time && it.t.slice(11, 22).startsWith(String(k.time).trim()));
-  const chain = [], others = [];
-  for (const it of items) {
-    const k = match(it);
-    if (k && !chain.some((c) => c.k === k)) chain.push({ it, k }); else others.push(it);
-  }
-  const row = (it, why, isKey) => `<li class="${isKey ? "key" : ""}"><time>${clock(it.t)}</time><div><b>${esc(it.text)}</b>${why ? `<span>${esc(why)}</span>` : ""}</div></li>`;
-  $("#ev-title").textContent = `${machine}: the ${items.length} machine events the AI read`;
-  $("#ev-body").innerHTML = `
-    ${chain.length ? `<h4>Led to the fault (${chain.length})</h4><ul class="ev">${chain.map((c) => row(c.it, c.k.why || "Named by the AI as part of the fault chain.", true)).join("")}</ul>` : ""}
-    <h4>Other events in the same window (${others.length})</h4>
-    <p class="ev-note">Background the AI also read, to see what was going on around the stop. Not named as causes.</p>
-    <ul class="ev">${others.map((it) => row(it, "", false)).join("")}</ul>`;
+  const chain = keyChain(inv, items);
+  $("#ev-title").textContent = `${machine}: why it stopped`;
+  $("#ev-body").innerHTML = `<h4>${chain.length} error${chain.length === 1 ? "" : "s"} led to this</h4>
+    <ul class="ev">${chain.map((c) => `<li class="key"><time>${clock(c.it.t)}</time><div><b>${esc(c.it.text)}</b><span>${esc(c.k.why || "")}</span></div></li>`).join("")}</ul>`;
   $("#ev-panel").hidden = false;
+}
+// The errors the AI says led to the fault, matched to the events it read (in time order).
+function keyChain(inv, items) {
+  // The AI names events by their line number in the list it read (line 1 = items[0]).
+  const keys = (Array.isArray(inv?.key_events) ? inv.key_events : []).filter((k) => k && k.line);
+  return keys.map((k) => ({ k, it: items[k.line - 1] })).filter((c) => c.it)
+    .sort((a, b) => a.it.t.localeCompare(b.it.t));
 }
 function closeEvents() { $("#ev-panel").hidden = true; }
 document.addEventListener("click", (e) => {
@@ -373,14 +373,15 @@ function renderAI() {
     } else if (inv.status === "done") {
       const checks = Array.isArray(inv.checks) ? inv.checks : [];
       const chain = Array.isArray(inv.timeline) ? inv.timeline : [];
-      const n = Array.isArray(inv.events_used) ? inv.events_used.length : (String(inv.data_used ?? "").match(/^(\d+)/) || [])[1];
+      const nKeys = keyChain(inv, Array.isArray(inv.events_used) ? inv.events_used : []).length;
       const offline = /saved answer/.test(inv.analyzer ?? "");
       box.innerHTML = `<div class="ai done"><div class="ai-head" style="display:flex;align-items:center">AI investigation</div>
         <h3>${esc(inv.headline)}</h3>
         ${chain.length ? `<ol class="chain">${chain.map((c) => `<li><time>${aiClock(c.time)}</time>${esc(c.event)}</li>`).join("")}</ol>` : `<p>${esc(inv.what_happened)}</p>`}
         <p><b>Likely cause:</b> ${esc(inv.likely_cause)}${inv.where_to_look ? ` <span style="color:var(--muted)">(look at: ${esc(inv.where_to_look)})</span>` : ""}</p>
         ${checks.length ? `<p class="label" style="margin-top:6px">Check</p><ul>${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
-        <div class="foot">Written by AI${offline ? " (saved answer, offline)" : ""} from ${n ? `<a href="#" class="evlink" data-events="${esc(inv.stop_id)}">${n} collected machine events</a>` : "the collected data"} from just before the stop · ${clock(inv.finished_at ?? inv.started_at)}</div></div>`;
+        ${nKeys ? `<p style="margin-top:8px"><a href="#" class="evlink" data-events="${esc(inv.stop_id)}">${nKeys} error${nKeys === 1 ? "" : "s"} led to this →</a></p>` : ""}
+        <div class="foot">Written by AI${offline ? " (saved answer, offline)" : ""} from the collected machine data · ${clock(inv.finished_at ?? inv.started_at)}</div></div>`;
     } else {
       const stop = state.stops.find((s) => s.stop_id === inv.stop_id);
       box.innerHTML = `<div class="ai idle"><div class="ai-head" style="color:var(--muted)">AI not available</div>

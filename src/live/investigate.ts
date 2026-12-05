@@ -19,18 +19,19 @@ export interface Investigation {
   likely_cause: string;
   where_to_look: string;
   checks: string[];
-  key_events: { time: string; why: string }[];
+  key_events: { line: number; why: string }[];
 }
 
 export function analyzerName(): string {
   return (process.env.AI_ANALYZER ?? "claude-code").trim();
 }
 
-export function buildPrompt(machineName: string, contextLines: string[]): string {
+export function buildPrompt(machineName: string, contextLinesIn: string[]): string {
+  const contextLines = contextLinesIn.map((l, i) => `[${i + 1}] ${l}`);
   return [
     `You help a laser service engineer. A ${machineName} just stopped cutting.`,
     `Below are the machine's own events leading up to the stop, oldest first, exactly as collected (read-only) from the machine.`,
-    `Each line: clock time, what happened. Alarm numbers are TRUMPF message numbers.`,
+    `Each line: [line number] clock time, what happened. Alarm numbers are TRUMPF message numbers.`,
     ``,
     ...contextLines,
     ``,
@@ -44,7 +45,7 @@ export function buildPrompt(machineName: string, contextLines: string[]): string
     ` "likely_cause": "1 sentence, max 25 words",`,
     ` "where_to_look": "shop supply | machine | handling | operator",`,
     ` "checks": ["exactly 3 things to check, most likely first, max 12 words each"],`,
-    ` "key_events": [{"time": "exact time of one of the 3 to 4 events that most directly led to the fault", "why": "max 15 words: why this event is part of the fault chain"}]}`,
+    ` "key_events": [{"line": "the [line number] of one of the 2 to 4 errors or warnings that most directly led to the fault", "why": "one sentence, max 35 words, exactly in the form: Because of <this event>, we deduced <what it means>, which explains <its part in the stop>."}]}`,
   ].join("\n");
 }
 
@@ -58,7 +59,8 @@ function parseAnswer(text: string): Investigation {
     likely_cause: String(a.likely_cause),
     where_to_look: String(a.where_to_look ?? ""), checks: a.checks.map(String).slice(0, 5),
     key_events: (Array.isArray(a.key_events) ? a.key_events : []).slice(0, 5)
-      .map((k: any) => (typeof k === "string" ? { time: k, why: "" } : { time: String(k.time ?? ""), why: String(k.why ?? "") })),
+      .map((k: any) => ({ line: Number(String(k.line ?? "").replace(/\D/g, "")), why: String(k.why ?? "") }))
+      .filter((k: any) => Number.isFinite(k.line) && k.line > 0),
   };
 }
 

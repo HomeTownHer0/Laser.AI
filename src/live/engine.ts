@@ -295,7 +295,7 @@ export class LiveEngine {
     try {
       ({ ai: context, items } = await this.contextLines(machineId, stoppedAt));
       dataUsed = context.length
-        ? `${context.length} machine events, ${context[0].slice(0, 8)}–${context.at(-1)!.slice(0, 8)} (the ${Math.round(CONTEXT_MS * SPEED / 60000)} min before the stop)`
+        ? `${context.length} machine events (the ${Math.round(CONTEXT_MS * SPEED / 60000)} min before the stop)`
         : "no events";
       await insert("investigating", { context_used: context.join("\n"), data_used: dataUsed, events_used: items });
       await this.refreshInvestigations();

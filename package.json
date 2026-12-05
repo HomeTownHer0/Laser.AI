@@ -21,7 +21,10 @@
     "mcp:call": "node --experimental-strip-types --no-warnings src/mcp-call.ts",
     "setup:supabase": "node --experimental-strip-types --no-warnings src/setup-supabase.ts",
     "push:supabase": "node --experimental-strip-types --no-warnings src/push-to-supabase.ts",
-    "web": "node --experimental-strip-types --no-warnings src/web/server.ts"
+    "web": "node --experimental-strip-types --no-warnings src/web/server.ts",
+    "ai:login": "node --experimental-strip-types --no-warnings src/live/ai-login.ts",
+    "box:up": "docker compose -f docker/compose.yml up -d --build",
+    "box:down": "docker compose -f docker/compose.yml down"
   },
   "keywords": [],
   "author": "",

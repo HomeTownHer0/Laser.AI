@@ -32,10 +32,12 @@ Docker Desktop must be running on the Mac.
 
 ## How fast it plays
 
-`playSpeedFactor="1"` in `docker/replay-*.xml` = real time: one loop of the TruLaser recording takes about
-14 minutes, so the gas fault appears about 12 minutes after start. Then it starts over.
-Rows sent: about 1,200 every 15 minutes for both machines (roughly 40 MB a day). Stop the box when you
-are not demoing, so the free Supabase plan does not fill up.
+`playSpeedFactor="10"` in `docker/replay-*.xml` = 10x real time, for demos: one loop of the TruLaser
+recording takes about 90 seconds, so each fault comes round about every minute and a half.
+(`"1"` = real time: the gas fault appears about 12 minutes after start.) The live dashboard is told the
+speed with `LIVE_REPLAY_SPEED` (default 10), so stop times and causes come out in machine time.
+At 10x the box sends roughly 10 times more rows (about 15 MB an hour). Stop it when you are not demoing,
+so the free Supabase plan does not fill up.
 
 Rows from the box are marked by their ids starting with `live:` and carry today's date; rows loaded from
 the recording files carry the original 9 March 2021 times.

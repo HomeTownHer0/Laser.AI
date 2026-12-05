@@ -3,256 +3,229 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Laser Data · Stop Watch</title>
+<title>Laser Data · Live</title>
 <style>
   :root {
-    --bg: #0a0b0d;
-    --surface: #121418;
-    --surface-2: #171a1f;
-    --line: #23272e;
-    --text: #f3f5f8;
-    --muted: #8b93a1;
-    --faint: #5b6370;
-    --accent: #ffb224;
-    --fault: #ff5a4e;
-    --operator: #ffb224;
-    --run: #3ccf8e;
-    --idle: #2a2f37;
+    --bg: #0a0b0d; --surface: #121418; --surface-2: #171a1f; --line: #23272e;
+    --text: #f3f5f8; --muted: #8b93a1; --faint: #5b6370;
+    --accent: #ffb224; --fault: #ff5a4e; --warn: #ffb224; --run: #3ccf8e; --info: #7aa7ff; --idle: #2a2f37;
     --radius: 18px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--text); }
-  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased; line-height: 1.45; }
-  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
-
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; line-height: 1.45; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
   header { border-bottom: 1px solid var(--line); }
   header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
   .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
   .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
 
-  .hero { padding: 52px 0 30px; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-  .eyebrow { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
-  h1 { font-size: clamp(34px, 5.5vw, 60px); line-height: 1.04; letter-spacing: -0.03em; margin: 0 0 12px; font-weight: 700; }
-  .lede { color: var(--muted); font-size: 17px; margin: 0; max-width: 620px; }
-  .controls { display: flex; gap: 10px; align-items: center; }
-  .btn { appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 15px;
-    border-radius: 999px; padding: 12px 22px; display: inline-flex; align-items: center; gap: 10px; }
-  .btn.primary { background: var(--text); color: var(--bg); }
-  .btn.primary:hover { background: #fff; }
-  .btn.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); }
-  .btn.ghost:hover { color: var(--text); }
-  .btn svg { width: 14px; height: 14px; }
-  .speed { font-size: 12px; color: var(--faint); }
+  .hero { padding: 44px 0 24px; }
+  .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+  h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.04; letter-spacing: -.03em; margin: 0 0 10px; }
+  .lede { color: var(--muted); font-size: 17px; margin: 0; max-width: 680px; }
+
+  /* Pipeline strip */
+  .pipeline { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 10px; margin: 8px 0 22px; }
+  .node { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+  .node small { display: block; color: var(--faint); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }
+  .node b { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+  .node span { color: var(--muted); font-size: 12px; }
+  .arrow { align-self: center; color: var(--faint); font-size: 18px; }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+  .led.on { background: var(--run); animation: pulse 1.6s infinite; --c: var(--run); }
+  .led.busy { background: var(--accent); animation: pulse 1s infinite; --c: var(--accent); }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-bottom: 24px; }
-  .machine { background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line);
-    border-radius: var(--radius); padding: 26px; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
-  .m-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .m-name { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
+  .machine { background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .m-name { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
   .m-role { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
-  .clock { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; text-align: right; white-space: nowrap; }
-  .clock b { display: block; color: var(--text); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
 
   .status { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px;
-    background: color-mix(in srgb, var(--c, var(--idle)) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c, var(--idle)) 35%, transparent);
-    transition: background .3s, border-color .3s; }
+    background: color-mix(in srgb, var(--c, var(--idle)) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c, var(--idle)) 40%, transparent); transition: all .3s; }
   .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--muted)); flex: none; }
-  .status.live .dot { animation: pulse 1.6s infinite; }
-  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); } 70% { box-shadow: 0 0 0 10px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-  .status b { font-size: 16px; }
+  .status.alive .dot { animation: pulse 1.4s infinite; }
+  .status b { font-size: 17px; display: block; }
   .status span { color: var(--muted); font-size: 13px; }
 
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-  .stat { border-top: 1px solid var(--line); padding-top: 10px; }
-  .stat b { display: block; font-size: 28px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .stat span { color: var(--muted); font-size: 12px; }
+  /* AI card */
+  .ai { border-radius: 14px; padding: 16px 18px; border: 1px solid var(--line); background: var(--surface); }
+  .ai.done { border-color: color-mix(in srgb, var(--info) 40%, var(--line)); }
+  .ai-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--info); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px; }
+  .ai h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -.01em; }
+  .ai p { margin: 0 0 8px; color: #cfd5de; font-size: 14px; }
+  .ai ul { margin: 6px 0 8px 18px; padding: 0; font-size: 14px; }
+  .ai li { margin: 2px 0; }
+  .ai .foot { color: var(--faint); font-size: 11px; }
+  .ai.idle p { color: var(--muted); margin: 0; }
+  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--info) 30%, transparent); border-top-color: var(--info); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .label { color: var(--muted); font-size: 12px; font-weight: 600; margin: 0 0 4px; }
 
-  .bar { position: relative; height: 12px; border-radius: 6px; background: var(--idle); overflow: hidden; }
-  .bar i { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
-  .bar .ghost { position: absolute; top: 0; bottom: 0; right: 0; background: var(--bg); opacity: .65; }
-  .bar-axis { display: flex; justify-content: space-between; color: var(--faint); font-size: 11px; margin-top: 6px; font-variant-numeric: tabular-nums; }
-  .legend { display: flex; gap: 14px; color: var(--faint); font-size: 11px; margin-top: 8px; flex-wrap: wrap; }
-  .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+  /* Feed */
+  .feed-head { display: flex; justify-content: space-between; align-items: baseline; }
+  .feed { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow: hidden; display: flex; flex-direction: column; }
+  .feed li { display: grid; grid-template-columns: 72px 12px 1fr; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; animation: slide .35s ease both; }
+  .feed li time { color: var(--faint); font-variant-numeric: tabular-nums; }
+  .feed li i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .feed li.clear { color: var(--muted); }
+  .feed li.fault { color: #ffb3ad; font-weight: 600; }
+  @keyframes slide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .empty { color: var(--faint); font-size: 13px; padding: 10px 0; }
 
-  .stops { display: flex; flex-direction: column; gap: 10px; }
-  .stops h3 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 600; }
-  .stop { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px;
-    animation: rise .45s ease both; background: var(--surface); }
-  .stop.fault { border-color: color-mix(in srgb, var(--fault) 45%, var(--line)); }
-  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-  .stop .cause { font-weight: 600; font-size: 15px; }
-  .stop .down { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; text-align: right; }
-  .stop .meta { color: var(--muted); font-size: 12px; }
-  .tag { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; border-radius: 5px; padding: 2px 6px; margin-right: 6px; }
-  .tag.fault { color: var(--fault); background: color-mix(in srgb, var(--fault) 14%, transparent); }
-  .tag.operator { color: var(--operator); background: color-mix(in srgb, var(--operator) 14%, transparent); }
-  .empty { color: var(--faint); font-size: 13px; border: 1px dashed var(--line); border-radius: 14px; padding: 14px 16px; }
-
-  footer { color: var(--faint); font-size: 12px; padding: 8px 0 44px; }
-  .error { color: var(--fault); padding: 40px 0; }
-
+  footer { color: var(--faint); font-size: 12px; padding: 4px 0 44px; }
   @media (max-width: 900px) {
     .grid { grid-template-columns: 1fr; }
+    .pipeline { grid-template-columns: 1fr; }
+    .arrow { display: none; }
     .wrap { padding: 0 16px; }
-    .hero { padding-top: 36px; }
   }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <div class="brand"><i></i>Laser Data <span style="color:var(--muted);font-weight:500">· Stop Watch</span></div>
-    <span class="pill">Read-only</span>
-  </div>
-</header>
+<header><div class="wrap">
+  <div class="brand"><i></i>Laser Data <span style="color:var(--muted);font-weight:500">· Live</span></div>
+  <span class="pill">Read-only to the machines</span>
+</div></header>
 
 <main class="wrap">
   <section class="hero">
-    <div>
-      <p class="eyebrow">Downtime diagnosis</p>
-      <h1>Why did the machine stop?</h1>
-      <p class="lede">Two machines, one morning. Every stop, its likely cause, and the time it cost, found in the raw machine data.</p>
-    </div>
-    <div class="controls">
-      <button class="btn primary" id="play"><svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg><span>Play the morning</span></button>
-      <span class="speed">30× speed</span>
-    </div>
+    <p class="eyebrow">Live downtime diagnosis</p>
+    <h1>Why did the machine stop?</h1>
+    <p class="lede">Machine data streams in from the collector, lands in the cloud database, and the moment a machine stops on a fault, the AI investigates.</p>
   </section>
 
-  <section class="grid" id="grid"><p class="lede">Loading the online logbook…</p></section>
-</main>
+  <section class="pipeline">
+    <div class="node"><small>1 · Collector</small><b><span class="led" id="led-col"></span><span id="col-title" style="color:var(--text);font-size:15px">Connecting…</span></b><span id="col-sub">Listening to both machines, read-only</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><small>2 · Cloud database</small><b><span class="led" id="led-db"></span><span id="db-title" style="color:var(--text);font-size:15px">–</span></b><span id="db-sub">Every event stored</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><small>3 · AI</small><b><span class="led" id="led-ai"></span><span id="ai-title" style="color:var(--text);font-size:15px">Watching</span></b><span id="ai-sub">Investigates when a machine faults</span></div>
+  </section>
 
-<footer class="wrap">Causes are worked out by our code from the machine's own alarms. Not affiliated with or endorsed by TRUMPF.</footer>
+  <section class="grid" id="grid"></section>
+</main>
+<footer class="wrap">Causes in the stop list are worked out by our code from the machine's own alarms; investigations are written by AI from the collected data. Not affiliated with or endorsed by TRUMPF.</footer>
 
 <script>
-const SPEED = 30;
 const $ = (s, el = document) => el.querySelector(s);
-const ms = (t) => Date.parse(t);
-const hms = (t) => new Date(t).toISOString().slice(11, 19);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const fmtDown = (s) => (s >= 60 ? `${Math.floor(s / 60)} min ${Math.round(s % 60)} s` : `${Math.round(s)} s`);
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour12: false });
+const TONE = { run: "var(--run)", info: "var(--info)", warn: "var(--warn)", fault: "var(--fault)", clear: "var(--faint)" };
 
-let data = null;
-let playing = false, startWall = 0, rafId = 0;
+const state = { machines: [], feed: [], stops: [], investigations: [], pipeline: {}, analyzer: "" };
 
-fetch("/api/machines").then((r) => r.json()).then((d) => {
-  if (d.error) throw new Error(d.error);
-  data = d;
-  for (const m of data.machines) {
-    m.t0 = ms(m.span.first);
-    m.t1 = ms(m.span.last);
-    for (const s of m.stops) { s.t = ms(s.stopped_at); s.until = s.restarted_at ? ms(s.restarted_at) : m.t1; }
-    for (const r of m.runs) { r.a = ms(r.started_at); r.b = r.ended_at ? ms(r.ended_at) : m.t1; }
-  }
-  build();
-  showAt(Infinity); // before Play: the whole morning
-}).catch((e) => { $("#grid").innerHTML = `<p class="error">Could not read the online logbook: ${esc(e.message)}</p>`; });
+const es = new EventSource("/api/live");
+es.addEventListener("hello", (e) => { Object.assign(state, JSON.parse(e.data)); build(); renderAll(); });
+es.addEventListener("feed", (e) => { const items = JSON.parse(e.data); state.feed.push(...items); if (state.feed.length > 600) state.feed.splice(0, state.feed.length - 600); for (const m of state.machines) renderFeed(m, items); renderStatus(); });
+es.addEventListener("pipeline", (e) => { state.pipeline = JSON.parse(e.data); renderPipeline(); });
+es.addEventListener("stops", (e) => { const d = JSON.parse(e.data); state.stops = d.stops; state.investigations = d.investigations; renderStatus(); renderAI(); renderPipeline(); });
+es.addEventListener("investigating", () => renderAI());
+setInterval(renderPipeline, 1000);
 
 function build() {
-  $("#grid").innerHTML = data.machines.map((m) => `
+  $("#grid").innerHTML = state.machines.map((m) => `
     <article class="machine" id="m-${m.machine_id}">
-      <div class="m-head">
-        <div><h2 class="m-name">${esc(m.name)}</h2><p class="m-role">${esc(m.role)}</p></div>
-        <div class="clock"><b data-clock>--:--:--</b>${hms(m.t0).slice(0, 5)}–${hms(m.t1).slice(0, 5)}</div>
-      </div>
-      <div class="status" data-status><span class="dot"></span><div><b data-status-title></b><br><span data-status-sub></span></div></div>
-      <div class="stats">
-        <div class="stat"><b data-runs>0</b><span>programs started</span></div>
-        <div class="stat"><b data-stops>0</b><span>stops</span></div>
-        <div class="stat"><b data-lost>0 s</b><span>time lost</span></div>
-      </div>
+      <div><h2 class="m-name">${esc(m.name)}</h2><p class="m-role">${esc(m.role)}</p></div>
+      <div class="status" data-status><span class="dot"></span><div><b data-st-title>Waiting for data</b><span data-st-sub>Start the collector box</span></div></div>
+      <div data-ai></div>
       <div>
-        <div class="bar" data-bar>${barSegments(m)}<div class="ghost" data-ghost></div></div>
-        <div class="bar-axis"><span>${hms(m.t0).slice(0, 5)}</span><span>${hms(m.t1).slice(0, 5)}</span></div>
-        <div class="legend"><span><i style="background:var(--run)"></i>running</span><span><i style="background:var(--operator)"></i>stopped by operator</span><span><i style="background:var(--fault)"></i>fault</span><span><i style="background:var(--idle);border:1px solid var(--line)"></i>idle</span></div>
+        <div class="feed-head"><p class="label">Live events</p><p class="label" style="color:var(--faint)" data-count></p></div>
+        <ul class="feed" data-feed><li class="empty" style="display:block;border:0">No events yet.</li></ul>
       </div>
-      <div class="stops"><h3>Stops</h3><div data-list></div></div>
     </article>`).join("");
 }
+function renderAll() { for (const m of state.machines) renderFeed(m, null); renderStatus(); renderAI(); renderPipeline(); }
+const el = (m) => $(`#m-${CSS.escape(m.machine_id)}`);
 
-function barSegments(m) {
-  const x = (t) => ((t - m.t0) / (m.t1 - m.t0)) * 100;
-  let html = m.runs.map((r) => `<i style="left:${x(r.a)}%;width:${Math.max(0.4, x(r.b) - x(r.a))}%;background:var(--run)"></i>`).join("");
-  html += m.stops.map((s) => `<i style="left:${x(s.t)}%;width:${Math.max(0.6, x(s.until) - x(s.t))}%;background:${s.kind === "fault" ? "var(--fault)" : "var(--operator)"}"></i>`).join("");
-  return html;
-}
-
-function stateAt(m, t) {
-  const end = t >= m.t1;
-  const stop = m.stops.find((s) => s.t <= t && (t < s.until || (end && s.down_until_end)));
-  if (stop) {
-    const fault = stop.kind === "fault";
-    return { c: fault ? "var(--fault)" : "var(--operator)", live: !end,
-      title: fault ? `Stopped · fault` : `Stopped by operator`,
-      sub: `${esc(stop.program_name)} · ${esc(stop.cause?.text ?? "no alarm")}${end && stop.down_until_end ? " · still down" : ""}` };
+function renderFeed(m, newItems) {
+  const list = $("[data-feed]", el(m));
+  const mine = state.feed.filter((f) => f.machine_id === m.machine_id);
+  if (!mine.length) return;
+  const items = newItems ? newItems.filter((f) => f.machine_id === m.machine_id) : mine.slice(-30);
+  if (!newItems) list.innerHTML = "";
+  if (list.querySelector(".empty")) list.innerHTML = "";
+  for (const f of items) {
+    const li = document.createElement("li");
+    li.className = f.tone;
+    li.innerHTML = `<time>${clock(f.t)}</time><i style="background:${TONE[f.tone]}"></i><span>${esc(f.text)}</span>`;
+    list.prepend(li);
   }
-  const run = m.runs.find((r) => r.a <= t && t <= r.b);
-  if (run) return { c: "var(--run)", live: true, title: "Running", sub: esc(run.program_name) };
-  if (t < (m.runs[0]?.a ?? m.t1)) return { c: "var(--idle)", live: false, title: "Starting up", sub: "Homing, checks, loading" };
-  return { c: "var(--idle)", live: false, title: "Idle", sub: "Between programs" };
+  while (list.children.length > 30) list.lastElementChild.remove();
 }
 
-function showAt(elapsed) {
-  for (const m of data.machines) {
-    const t = Math.min(m.t0 + elapsed, m.t1);
-    const el = $(`#m-${CSS.escape(m.machine_id)}`);
-    $("[data-clock]", el).textContent = hms(t);
-    const st = stateAt(m, t);
-    const box = $("[data-status]", el);
-    box.style.setProperty("--c", st.c);
-    box.classList.toggle("live", st.live);
-    $("[data-status-title]", el).textContent = st.title;
-    $("[data-status-sub]", el).innerHTML = st.sub;
+function renderStatus() {
+  for (const m of state.machines) {
+    const box = $("[data-status]", el(m));
+    const open = state.stops.filter((s) => s.machine_id === m.machine_id && s.ongoing).at(-1);
+    const lastRun = state.feed.filter((f) => f.machine_id === m.machine_id && /Program (running|finished|aborted)|Stopped/.test(f.text)).at(-1);
+    let c = "var(--idle)", title = "Waiting for data", sub = "Start the collector box", alive = false;
+    if (open) {
+      const fault = open.kind === "fault";
+      c = fault ? "var(--fault)" : "var(--warn)"; alive = true;
+      title = fault ? "Machine stopped · not cutting" : "Stopped by operator";
+      sub = `${esc(open.program_name ?? "")}${open.cause ? " · " + esc(open.cause.text) : ""}`;
+    } else if (lastRun) {
+      if (/running/.test(lastRun.text)) { c = "var(--run)"; title = "Cutting"; alive = true; }
+      else { c = "var(--idle)"; title = "Idle"; }
+      const prog = state.feed.filter((f) => f.machine_id === m.machine_id && f.text.startsWith("Program loaded")).at(-1);
+      sub = prog ? esc(prog.text.replace("Program loaded: ", "Program ")) : "";
+    } else if (state.feed.some((f) => f.machine_id === m.machine_id)) {
+      title = "Starting up"; sub = "Homing, checks, loading";
+    }
+    box.style.setProperty("--c", c);
+    box.classList.toggle("alive", alive);
+    $("[data-st-title]", box).textContent = title;
+    $("[data-st-sub]", box).innerHTML = sub;
+    $("[data-count]", el(m)).textContent = `${state.pipeline.per_machine?.[m.machine_id]?.events?.toLocaleString() ?? 0} stored`;
+  }
+}
 
-    const seen = m.stops.filter((s) => s.t <= t);
-    $("[data-runs]", el).textContent = m.runs.filter((r) => r.a <= t).length;
-    $("[data-stops]", el).textContent = seen.length;
-    const lost = m.stops.reduce((sum, s) => sum + Math.max(0, Math.min(s.until, t) - s.t), 0) / 1000;
-    $("[data-lost]", el).textContent = fmtDown(lost) + (t >= m.t1 && m.stops.some((s) => s.down_until_end) ? "+" : "");
-    $("[data-ghost]", el).style.width = `${100 - ((t - m.t0) / (m.t1 - m.t0)) * 100}%`;
-
-    const list = $("[data-list]", el);
-    if (list.dataset.count !== String(seen.length)) { // redraw only when a new stop appears
-      list.dataset.count = String(seen.length);
-      list.innerHTML = seen.length ? seen.slice().reverse().map(card).join("") : `<div class="empty">No stops yet.</div>`;
+function renderAI() {
+  for (const m of state.machines) {
+    const box = $("[data-ai]", el(m));
+    const inv = state.investigations.filter((i) => i.machine_id === m.machine_id).at(-1);
+    if (!inv) { box.innerHTML = `<div class="ai idle"><div class="ai-head">AI</div><p>Watching. Nothing to investigate yet.</p></div>`; continue; }
+    if (inv.status === "investigating") {
+      box.innerHTML = `<div class="ai"><div class="ai-head"><span class="spinner"></span>AI investigating</div><h3>Machine stopped. It's not cutting. Let's find out why.</h3><p>Reading the last minute of machine data…</p></div>`;
+    } else if (inv.status === "done") {
+      const checks = Array.isArray(inv.checks) ? inv.checks : [];
+      box.innerHTML = `<div class="ai done"><div class="ai-head">AI investigation</div>
+        <h3>${esc(inv.headline)}</h3>
+        <p>${esc(inv.what_happened)}</p>
+        <p><b>Likely cause:</b> ${esc(inv.likely_cause)}${inv.where_to_look ? ` <span style="color:var(--muted)">(look at: ${esc(inv.where_to_look)})</span>` : ""}</p>
+        ${checks.length ? `<p class="label" style="margin-top:6px">Check</p><ul>${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
+        <div class="foot">Written by AI from the collected data · ${clock(inv.finished_at ?? inv.started_at)}</div></div>`;
+    } else {
+      const stop = state.stops.find((s) => s.stop_id === inv.stop_id);
+      box.innerHTML = `<div class="ai idle"><div class="ai-head" style="color:var(--muted)">AI not available</div>
+        <p>${stop?.cause ? `Plain-code cause: <b style="color:var(--text)">${esc(stop.cause.text)}</b>. ` : ""}${esc(inv.error ?? "")}</p></div>`;
     }
   }
 }
 
-function card(s) {
-  const fault = s.kind === "fault";
-  const down = `${Math.round(s.down_seconds)} s${s.down_until_end ? "+" : ""}`;
-  return `<div class="stop ${fault ? "fault" : ""}">
-    <div class="cause">${esc(s.cause?.text ?? "No alarm before the stop")}</div>
-    <div class="down">${down}</div>
-    <div class="meta"><span class="tag ${fault ? "fault" : "operator"}">${fault ? "Fault" : "Operator"}</span>${hms(s.stopped_at)} · ${esc(s.program_name)}${s.cause ? ` · look at: ${esc(s.cause.source)}` : ""}</div>
-    <div class="meta" style="text-align:right">${s.down_until_end ? "still down" : "down"}</div>
-  </div>`;
+function renderPipeline() {
+  const per = state.pipeline.per_machine ?? {};
+  const lasts = [...Object.values(per).map((p) => p.last), state.feed.at(-1)?.t].filter(Boolean).sort();
+  const last = lasts.at(-1);
+  const ago = last ? Math.max(0, Math.round((Date.now() - Date.parse(last)) / 1000)) : null;
+  const live = ago !== null && ago < 15;
+  $("#led-col").className = "led" + (live ? " on" : "");
+  $("#col-title").textContent = live ? "Live" : last ? "Paused" : "Waiting for data";
+  $("#col-sub").textContent = live ? `Last data ${ago} s ago · both machines, read-only` : last ? `Last data at ${clock(last)} · start the box to go live` : "Start the collector box";
+  const total = Object.values(per).reduce((s, p) => s + (p.events ?? 0), 0);
+  $("#led-db").className = "led" + (live ? " on" : "");
+  $("#db-title").textContent = `${total.toLocaleString()} events stored`;
+  $("#db-sub").textContent = state.machines.map((m) => `${m.name} ${(per[m.machine_id]?.events ?? 0).toLocaleString()}`).join(" · ");
+  const busy = state.investigations.some((i) => i.status === "investigating");
+  const done = state.investigations.filter((i) => i.status === "done").length;
+  $("#led-ai").className = "led" + (busy ? " busy" : live ? " on" : "");
+  $("#ai-title").textContent = busy ? "Investigating…" : "Watching";
+  $("#ai-sub").textContent = busy ? "Reading the minute before the stop" : done ? `${done} investigation${done > 1 ? "s" : ""} in the last 10 min` : "Investigates when a machine faults";
 }
-
-function tick() {
-  const elapsed = (performance.now() - startWall) * SPEED;
-  showAt(elapsed);
-  const longest = Math.max(...data.machines.map((m) => m.t1 - m.t0));
-  if (elapsed < longest) rafId = requestAnimationFrame(tick);
-  else stop();
-}
-function stop() {
-  playing = false;
-  cancelAnimationFrame(rafId);
-  $("#play span").textContent = "Play again";
-}
-$("#play").addEventListener("click", () => {
-  if (!data) return;
-  if (playing) { stop(); return; }
-  playing = true;
-  for (const m of data.machines) delete $(`#m-${CSS.escape(m.machine_id)} [data-list]`).dataset.count;
-  $("#play span").textContent = "Stop";
-  startWall = performance.now();
-  rafId = requestAnimationFrame(tick);
-});
 </script>
 </body>
 </html>

@@ -17,7 +17,8 @@ const TABLES: [string, string][] = [
 ];
 // Tables our builders rebuild from scratch: online copies are cleared per machine first,
 // so a stop or run that no longer exists on the Mac does not linger online.
-const REBUILT = ["program_runs", "gas_incidents", "stops"];
+// (Rows made from live Docker data have ids starting with "live:" and are left alone.)
+const REBUILT: [string, string][] = [["program_runs", "run_id"], ["gas_incidents", "incident_id"], ["stops", "stop_id"]];
 
 const local = openDbReadOnly();
 const online = new pg.Client({
@@ -27,7 +28,7 @@ const online = new pg.Client({
 await online.connect();
 
 await online.query("BEGIN");
-for (const table of REBUILT) await online.query(`DELETE FROM ${table}`);
+for (const [table, key] of REBUILT) await online.query(`DELETE FROM ${table} WHERE ${key} NOT LIKE 'live:%'`);
 for (const [table, key] of TABLES) {
   const rows = local.prepare(`SELECT * FROM ${table}`).all() as Record<string, unknown>[];
   if (rows.length === 0) continue;

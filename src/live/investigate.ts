@@ -1,0 +1,121 @@
+// The AI investigation of a fault. Pluggable: pick with AI_ANALYZER in .env.
+//
+//   claude-code    (default) runs Claude Code on this Mac in "print" mode, using YOUR Claude login
+//                  (subscription). No API key. One-time setup: npm run ai:login
+//   anthropic-api  calls the Claude API directly with ANTHROPIC_API_KEY (pay as you go).
+//   off            no AI: the page shows the plain-code cause only.
+//
+// Safety: the AI gets only text (the events around the stop). It has NO tools: it cannot run
+// commands, read files, browse, or write anything. Our server stores its answer.
+import { spawn } from "node:child_process";
+import { readdirSync, existsSync, mkdtempSync } from "node:fs";
+import { tmpdir, homedir } from "node:os";
+import { join } from "node:path";
+
+export interface Investigation {
+  headline: string;
+  what_happened: string;
+  likely_cause: string;
+  where_to_look: string;
+  checks: string[];
+}
+
+export function analyzerName(): string {
+  return (process.env.AI_ANALYZER ?? "claude-code").trim();
+}
+
+export function buildPrompt(machineName: string, contextLines: string[]): string {
+  return [
+    `You help a laser service engineer. A ${machineName} just stopped cutting.`,
+    `Below are the machine's own events leading up to the stop, oldest first, exactly as collected (read-only) from the machine.`,
+    `Each line: clock time, what happened. Alarm numbers are TRUMPF message numbers.`,
+    ``,
+    ...contextLines,
+    ``,
+    `Investigate: what happened, in what order, and the most likely reason. Only use what is in these events;`,
+    `you see alarms and states, not sensor readings, so say "likely" where you infer. Write for a shop floor:`,
+    `plain English, no alarm numbers, no dates.`,
+    `Reply with ONLY this JSON, nothing else:`,
+    `{"headline": "max 10 words", "what_happened": "2 short sentences, in order", "likely_cause": "1 sentence",`,
+    ` "where_to_look": "shop supply | machine | handling | operator", "checks": ["3 to 4 short things to check, most likely first"]}`,
+  ].join("\n");
+}
+
+function parseAnswer(text: string): Investigation {
+  const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  const a = JSON.parse(json);
+  if (!a.headline || !a.what_happened || !a.likely_cause || !Array.isArray(a.checks)) throw new Error("AI answer was not in the expected shape");
+  return { headline: String(a.headline), what_happened: String(a.what_happened), likely_cause: String(a.likely_cause),
+    where_to_look: String(a.where_to_look ?? ""), checks: a.checks.map(String).slice(0, 5) };
+}
+
+// Find Claude Code: CLAUDE_BIN, then the usual install places, then the copy inside the Claude desktop app.
+export function findClaudeBinary(): string | null {
+  if (process.env.CLAUDE_BIN && existsSync(process.env.CLAUDE_BIN)) return process.env.CLAUDE_BIN;
+  for (const p of [join(homedir(), ".local", "bin", "claude"), join(homedir(), ".claude", "local", "claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]) {
+    if (existsSync(p)) return p;
+  }
+  const base = join(homedir(), "Library", "Application Support", "Claude", "claude-code");
+  if (!existsSync(base)) return null;
+  const versions = readdirSync(base).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+  for (const v of versions) {
+    for (const build of readdirSync(join(base, v))) {
+      const bin = join(base, v, build, "claude.app", "Contents", "MacOS", "claude");
+      if (existsSync(bin)) return bin;
+    }
+  }
+  return null;
+}
+
+function runClaudeCode(prompt: string): Promise<Investigation> {
+  const bin = findClaudeBinary();
+  if (!bin) return Promise.reject(new Error("Claude Code was not found on this Mac."));
+  const env = { ...process.env };
+  delete env.ANTHROPIC_API_KEY; // make sure it uses the Claude login, not a key
+  const args = [
+    "-p", prompt, "--output-format", "json", "--max-turns", "1", "--model", process.env.CLAUDE_MODEL ?? "sonnet",
+    // No tools at all: text in, text out.
+    "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+    "--disallowedTools", "Bash", "Edit", "Write", "Read", "Glob", "Grep", "WebFetch", "WebSearch", "Task", "NotebookEdit", "TodoWrite",
+  ];
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, args, { cwd: mkdtempSync(join(tmpdir(), "laser-ai-")), env, stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    child.stdout.on("data", (d) => (out += d));
+    child.stderr.on("data", (d) => (err += d));
+    const timer = setTimeout(() => child.kill("SIGTERM"), 120_000);
+    child.on("close", () => {
+      clearTimeout(timer);
+      try {
+        const r = JSON.parse(out);
+        if (r.is_error) return reject(new Error(/log ?in/i.test(r.result ?? "") ? "Claude Code is not logged in. Run: npm run ai:login" : String(r.result)));
+        resolve(parseAnswer(String(r.result)));
+      } catch (e) {
+        reject(new Error(`Claude Code gave no usable answer. ${(e as Error).message} ${err.slice(0, 200)}`));
+      }
+    });
+  });
+}
+
+async function runAnthropicApi(prompt: string): Promise<Investigation> {
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) throw new Error("No ANTHROPIC_API_KEY in .env.");
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5", max_tokens: 800, messages: [{ role: "user", content: prompt }] }),
+  });
+  const body: any = await res.json();
+  if (!res.ok) throw new Error(`Claude API: ${body?.error?.message ?? res.status}`);
+  return parseAnswer(body.content.map((c: any) => c.text ?? "").join(""));
+}
+
+export async function investigate(machineName: string, contextLines: string[]): Promise<Investigation> {
+  const prompt = buildPrompt(machineName, contextLines);
+  switch (analyzerName()) {
+    case "anthropic-api": return runAnthropicApi(prompt);
+    case "off": throw new Error("AI is switched off (AI_ANALYZER=off).");
+    default: return runClaudeCode(prompt);
+  }
+}

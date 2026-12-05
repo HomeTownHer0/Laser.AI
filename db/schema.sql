@@ -203,3 +203,21 @@ CREATE TABLE IF NOT EXISTS stops (
 );
 
 CREATE INDEX IF NOT EXISTS idx_stops_machine_time ON stops (machine_id, stopped_at);
+
+-- One row per AI investigation of a fault (step 8). Written by our server, not by the AI:
+-- the AI only reads the collected data and answers; our code stores the answer.
+CREATE TABLE IF NOT EXISTS investigations (
+  stop_id        TEXT PRIMARY KEY REFERENCES stops (stop_id) ON DELETE CASCADE,
+  machine_id     TEXT NOT NULL REFERENCES machines (machine_id),
+  status         TEXT NOT NULL,      -- investigating / done / failed / not set up
+  analyzer       TEXT,               -- claude-code (your Claude login) / anthropic-api (API key)
+  started_at     TIMESTAMPTZ NOT NULL,
+  finished_at    TIMESTAMPTZ,
+  headline       TEXT,
+  what_happened  TEXT,
+  likely_cause   TEXT,
+  where_to_look  TEXT,               -- shop supply / machine / handling / operator
+  checks         TEXT,               -- JSON list of things to check
+  context_used   TEXT,               -- the events the AI was given, so every answer can be checked
+  error          TEXT
+);

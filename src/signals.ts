@@ -26,6 +26,11 @@ export const SIGNALS: Record<string, SignalInfo> = {
   "66": { path: "Machine/OperatingMode/Status/MdaMode", dataType: "Boolean" },
   "70": { path: "Machine/StopConditions/Status/FeedHold", dataType: "Boolean" },
   "73": { path: "Machine/SafetyDevices/Status/LightBarrier1", dataType: "Boolean" },
+  // Seen only in the TruLaser Center recording:
+  "56": { path: "Machine/OperationStatus/Status/SwitchedOff", dataType: "Boolean" },
+  "78": { path: "Machine/SafetyDevices/Status/SafetyDoor1", dataType: "Boolean" },
+  "79": { path: "Machine/SafetyDevices/Status/SafetyDoor2", dataType: "Boolean" },
+  "98": { path: "MessageList", dataType: "TsMachineMessage" },
   "147": { path: "Machine/PartProgram/TechnologyTables/SheetTechnologyList", dataType: "TsSheetTechnology" },
   "275": { path: "Unknown (node 275, not in the demo node tree)", dataType: null },
 };

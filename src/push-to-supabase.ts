@@ -13,8 +13,11 @@ const env = process.env;
 const TABLES: [string, string][] = [
   ["machines", "machine_id"], ["signals", "node_id"], ["suppliers", "supplier_id"], ["settings", "setting_key"],
   ["signal_readings", "reading_id"], ["alarm_events", "event_id"], ["program_runs", "run_id"],
-  ["gas_incidents", "incident_id"], ["parts", "part_id"], ["stock", "part_id"], ["orders", "order_id"],
+  ["gas_incidents", "incident_id"], ["stops", "stop_id"], ["parts", "part_id"], ["stock", "part_id"], ["orders", "order_id"],
 ];
+// Tables our builders rebuild from scratch: online copies are cleared per machine first,
+// so a stop or run that no longer exists on the Mac does not linger online.
+const REBUILT = ["program_runs", "gas_incidents", "stops"];
 
 const local = openDbReadOnly();
 const online = new pg.Client({
@@ -24,6 +27,7 @@ const online = new pg.Client({
 await online.connect();
 
 await online.query("BEGIN");
+for (const table of REBUILT) await online.query(`DELETE FROM ${table}`);
 for (const [table, key] of TABLES) {
   const rows = local.prepare(`SELECT * FROM ${table}`).all() as Record<string, unknown>[];
   if (rows.length === 0) continue;

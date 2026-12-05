@@ -176,3 +176,30 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders (status, proposed_at);
+
+-- ---------------------------------------------------------------------
+-- "Why did my laser stop?" (step 6). Built by our code from the raw rows.
+-- ---------------------------------------------------------------------
+
+-- One row each time a running program was stopped: who/what stopped it,
+-- the alarms just before, and how long the machine stood still.
+CREATE TABLE IF NOT EXISTS stops (
+  stop_id            TEXT PRIMARY KEY,   -- machine id + stop time
+  machine_id         TEXT NOT NULL REFERENCES machines (machine_id),
+  run_id             TEXT,               -- the program run it happened in (program_runs.run_id)
+  program_name       TEXT,
+  stopped_at         TIMESTAMPTZ NOT NULL,
+  restarted_at       TIMESTAMPTZ,        -- when a program ran again; empty if the data ends first
+  down_seconds       DOUBLE PRECISION NOT NULL,
+  down_until_end     INTEGER NOT NULL,   -- 1 = still down when the recording ends ("or more")
+  stopped_by         TEXT NOT NULL,      -- Operator / Malfunction / Unknown
+  kind               TEXT NOT NULL,      -- fault / operator stop / short pause
+  outcome            TEXT NOT NULL,      -- resumed / aborted
+  alarm_count        INTEGER NOT NULL,   -- errors and warnings from 30 s before to 3 s after the stop
+  main_alarm_number  TEXT,               -- the first error (else warning) still on at the stop
+  main_alarm_text    TEXT,
+  alarms             TEXT,               -- all of them, in time order: 'hh:mm:ss Level number: text | ...'
+  is_simulated       INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX IF NOT EXISTS idx_stops_machine_time ON stops (machine_id, stopped_at);

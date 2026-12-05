@@ -123,6 +123,8 @@
   #ev-close { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 999px; width: 36px; height: 36px; font-size: 20px; cursor: pointer; }
   #ev-body h4 { margin: 16px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   .ev-note { color: var(--faint); font-size: 13px; margin: 0 0 6px; }
+  .ev-text { font-size: 16px; margin: 0 0 4px; color: #cfd5de; line-height: 1.5; }
+  .ev-concl { color: var(--text); font-weight: 600; }
   ul.ev { list-style: none; margin: 0; padding: 0; }
   ul.ev li { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
   ul.ev li time { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -292,9 +294,18 @@ function openEvents(stopId) {
   const items = Array.isArray(inv?.events_used) ? inv.events_used : [];
   const machine = state.machines.find((m) => m.machine_id === inv?.machine_id)?.name ?? "";
   const chain = keyChain(inv, items);
+  // Events in the same second are one moment: show the time once.
+  let lastSec = "";
+  const facts = chain.map((c) => {
+    const sec = clock(c.it.t);
+    const same = sec === lastSec; lastSec = sec;
+    return `<li class="key"><time>${same ? "" : sec}</time><div><b>${esc(c.it.text)}</b></div></li>`;
+  }).join("");
   $("#ev-title").textContent = `${machine}: why it stopped`;
-  $("#ev-body").innerHTML = `<h4>${chain.length} error${chain.length === 1 ? "" : "s"} led to this</h4>
-    <ul class="ev">${chain.map((c) => `<li class="key"><time>${clock(c.it.t)}</time><div><b>${esc(c.it.text)}</b><span>${esc(c.k.why || "")}</span></div></li>`).join("")}</ul>`;
+  $("#ev-body").innerHTML = `
+    <h4>The facts</h4><ul class="ev">${facts}</ul>
+    ${inv?.case_reasoning ? `<h4>What they point to</h4><p class="ev-text">${esc(inv.case_reasoning)}</p>` : ""}
+    ${inv?.case_conclusion ? `<h4>Conclusion</h4><p class="ev-text ev-concl">${esc(inv.case_conclusion)}</p>` : ""}`;
   $("#ev-panel").hidden = false;
 }
 // The errors the AI says led to the fault, matched to the events it read (in time order).

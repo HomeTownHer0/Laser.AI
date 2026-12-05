@@ -223,7 +223,9 @@ CREATE TABLE IF NOT EXISTS investigations (
   timeline       TEXT,               -- JSON: [{time, event}] the chain of events, in order
   confidence     TEXT,               -- high / medium / low
   confidence_reason TEXT,
-  key_events     TEXT,               -- JSON: [{line, why}] the errors that led to the fault (line in events_used), "Because of X, we deduced Y, which explains Z"
+  key_events     TEXT,               -- JSON: [{line}] the key facts of the case (line in events_used), in time order
   data_used      TEXT,               -- e.g. '42 machine events, 10:28:09-10:30:13'
-  events_used    TEXT                -- JSON: the exact events the AI read, in plain words [{t, text}]
+  events_used    TEXT,               -- JSON: the exact events the AI read, in plain words [{t, text}]
+  case_reasoning TEXT,               -- what the key facts point to, taken together
+  case_conclusion TEXT               -- the most likely cause and where to look
 );

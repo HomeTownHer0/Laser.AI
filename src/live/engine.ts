@@ -22,7 +22,8 @@ export const ROLES: Record<string, string> = { trulaser: "Laser cutting machine"
 const SPEED = Number(process.env.LIVE_REPLAY_SPEED ?? 25);
 const STOP_WINDOW_MS = 10 * 60_000;      // stop rules look at the last 10 minutes (wall clock)
 const CONTEXT_MS = (120 / SPEED) * 1000; // the AI gets the 2 minutes of machine time before the stop
-const SETTLE_MS = 3_000;                 // wait for the alarm that explains the stop to arrive
+const AFTER_MS = (100 / SPEED) * 1000;   // the AI also sees ~100 s of machine time after the stop (e.g. a supply that keeps falling)
+const SETTLE_MS = Math.max(3_000, AFTER_MS + 1_000); // wait for those events to arrive before investigating
 // The recording starting over (the control coming back on) ends a demo run for that machine.
 const RESTART = /Control (was )?switched on|Connection to the control interrupted/;
 
@@ -132,11 +133,6 @@ export class LiveEngine {
   // When every machine has faulted and its AI report is finished, stop the machines and keep the reports up.
   private async checkFinished() {
     if (this.demo.state !== "running") return;
-    // Every machine has hit its fault: stop the replay now (the reports are worked out from stored data).
-    if (!this.boxStopped && this.machines.every((m) => this.stopsState.some((s) => s.machine_id === m && s.kind === "fault"))) {
-      this.boxStopped = true;
-      stopBox().catch(() => {});
-    }
     const done = this.machines.every((m) => this.stopsState.some((s) => s.machine_id === m && s.kind === "fault" &&
       this.investigationsState.some((i) => i.stop_id === s.stop_id && (i.status === "done" || i.status === "failed"))));
     const tooLong = Date.now() - Date.parse(this.runStart) > 5 * 60_000; // safety net
@@ -278,17 +274,19 @@ export class LiveEngine {
     const startedAt = new Date().toISOString();
     const insert = (status: string, x: Record<string, any> = {}) => this.pool.query(`
       INSERT INTO investigations (stop_id, machine_id, status, analyzer, started_at, finished_at, headline, what_happened, likely_cause,
-                                  where_to_look, checks, context_used, error, timeline, confidence, confidence_reason, key_events, data_used, events_used)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
+                                  where_to_look, checks, context_used, error, timeline, confidence, confidence_reason, key_events, data_used, events_used,
+                                  case_reasoning, case_conclusion)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
       ON CONFLICT (stop_id) DO UPDATE SET status = EXCLUDED.status, analyzer = EXCLUDED.analyzer, finished_at = EXCLUDED.finished_at,
         headline = EXCLUDED.headline, what_happened = EXCLUDED.what_happened, likely_cause = EXCLUDED.likely_cause,
         where_to_look = EXCLUDED.where_to_look, checks = EXCLUDED.checks, context_used = EXCLUDED.context_used, error = EXCLUDED.error,
         timeline = EXCLUDED.timeline, confidence = EXCLUDED.confidence, confidence_reason = EXCLUDED.confidence_reason,
-        key_events = EXCLUDED.key_events, data_used = EXCLUDED.data_used, events_used = EXCLUDED.events_used`,
+        key_events = EXCLUDED.key_events, data_used = EXCLUDED.data_used, events_used = EXCLUDED.events_used,
+        case_reasoning = EXCLUDED.case_reasoning, case_conclusion = EXCLUDED.case_conclusion`,
       [stopId, machineId, status, x.analyzer ?? analyzerName(), startedAt, x.finished_at ?? null, x.headline ?? null,
        x.what_happened ?? null, x.likely_cause ?? null, x.where_to_look ?? null, x.checks ? JSON.stringify(x.checks) : null,
        x.context_used ?? null, x.error ?? null, x.timeline ? JSON.stringify(x.timeline) : null, x.confidence ?? null,
-       x.confidence_reason ?? null, x.key_events ? JSON.stringify(x.key_events) : null, x.data_used ?? null, x.events_used ? JSON.stringify(x.events_used) : null]);
+       x.confidence_reason ?? null, x.key_events ? JSON.stringify(x.key_events) : null, x.data_used ?? null, x.events_used ? JSON.stringify(x.events_used) : null, x.case_reasoning ?? null, x.case_conclusion ?? null]);
     let context: string[] = [];
     let items: { t: string; text: string }[] = [];
     let dataUsed = "";
@@ -317,11 +315,11 @@ export class LiveEngine {
 
 
   // The events the AI is given: the minute before the stop and a few seconds after, oldest first.
-  // The events the AI is given: 2 min (machine time) before the stop and 5 s after, oldest first.
+  // The events the AI is given: 2 min (machine time) before the stop and ~100 s after, oldest first.
   // Returns the lines the AI reads and the same events in plain words for the page (same count, same order).
   private async contextLines(machineId: string, stoppedAt: string): Promise<{ ai: string[]; items: { t: string; text: string }[] }> {
     const from = new Date(Date.parse(stoppedAt) - CONTEXT_MS).toISOString();
-    const to = new Date(Date.parse(stoppedAt) + (5 / SPEED) * 1000).toISOString();
+    const to = new Date(Math.min(Date.parse(stoppedAt) + AFTER_MS, Date.parse(this.endedAt.get(machineId) ?? "9999-12-31T00:00:00Z") - 1)).toISOString();
     const r = await this.pool.query(`
       SELECT source_time AS t, node_id, value_number, value_text, value_json FROM signal_readings
       WHERE machine_id = $1 AND reading_id LIKE 'live:%' AND source_time BETWEEN $2 AND $3 AND node_id = ANY($4)`, [machineId, from, to, FEED_NODES]);
@@ -336,7 +334,7 @@ export class LiveEngine {
       lines.push({ t: iso(row.t), ai: `${row.is_active ? "ALARM ON" : "alarm off"} ${row.level} ${row.alarm_number}: ${row.message ?? ""}`,
         text: row.is_active ? `${row.level === "Error" ? "Alarm" : "Warning"}: ${plain}` : `Cleared: ${plain}` });
     }
-    const kept = lines.sort((x, y) => x.t.localeCompare(y.t)).slice(-60);
+    const kept = lines.sort((x, y) => x.t.localeCompare(y.t)).slice(-80);
     return { ai: kept.map((l) => `${l.t.slice(11, 22)}  ${l.ai}`), items: kept.map((l) => ({ t: l.t, text: l.text })) };
   }
 

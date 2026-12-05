@@ -119,7 +119,7 @@ export class OfflineEngine {
         all.push({ stop_id: stopId, machine_id: m, program_name: friendlyProgram(st.program_name), stopped_at: st.stopped_at,
           restarted_at: st.restarted_at, down_seconds: st.down_seconds, ongoing: st.down_until_end, kind: st.kind, stopped_by: st.stopped_by,
           cause, main_alarm_number: st.main_alarm?.alarm_number ?? null });
-        if (st.kind === "fault" && now - Date.parse(st.stopped_at) > 3000) this.investigateStop(m, stopId, st.stopped_at, st.main_alarm?.alarm_number ?? null);
+        if (st.kind === "fault" && now - Date.parse(st.stopped_at) > Math.max(3000, (100 / SPEED) * 1000 + 1000)) this.investigateStop(m, stopId, st.stopped_at, st.main_alarm?.alarm_number ?? null);
       }
     }
     this.stopsState = all;
@@ -133,7 +133,7 @@ export class OfflineEngine {
   private async investigateStop(m: string, stopId: string, stoppedAt: string, alarm: string | null) {
     if (this.running.has(stopId) || this.investigations.some((i) => i.stop_id === stopId)) return;
     this.running.add(stopId);
-    const from = Date.parse(stoppedAt) - (120 / SPEED) * 1000, to = Date.parse(stoppedAt) + (5 / SPEED) * 1000;
+    const from = Date.parse(stoppedAt) - (120 / SPEED) * 1000, to = Date.parse(stoppedAt) + (100 / SPEED) * 1000;
     // The same events the feed showed, in plain words; the AI reads exactly these, so the count matches.
     const items = this.feed.filter((f) => f.machine_id === m && Date.parse(f.t) >= from && Date.parse(f.t) <= to)
       .slice(-60).map((f) => ({ t: f.t, text: f.text }));

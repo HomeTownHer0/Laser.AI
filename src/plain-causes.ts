@@ -13,7 +13,7 @@ export const PLAIN_CAUSES: Record<string, PlainCause> = {
   "7111286":  { text: "Operator pressed feed hold", source: "operator" },
   "7030001":  { text: "Pallet had to be unloaded before the pallet change", source: "handling" },
   "7110004":  { text: "Pallet infeed flap was open", source: "handling" },
-  "7190021":  { text: "Cutting air dropped below 5 bar, then nitrogen fell", source: "shop supply" },
+  "7190021":  { text: "Cutting air dropped below 5 bar", source: "shop supply" },
   "7190027":  { text: "Machine compressed air too low", source: "shop supply" },
   "7090007":  { text: "Nitrogen dropped below 27 bar", source: "shop supply" },
   "7190007":  { text: "Nitrogen dropped below 11 bar", source: "shop supply" },

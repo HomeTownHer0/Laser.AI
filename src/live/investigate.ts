@@ -19,7 +19,9 @@ export interface Investigation {
   likely_cause: string;
   where_to_look: string;
   checks: string[];
-  key_events: { line: number; why: string }[];
+  key_events: { line: number }[];
+  case_reasoning: string;
+  case_conclusion: string;
 }
 
 export function analyzerName(): string {
@@ -30,7 +32,7 @@ export function buildPrompt(machineName: string, contextLinesIn: string[]): stri
   const contextLines = contextLinesIn.map((l, i) => `[${i + 1}] ${l}`);
   return [
     `You help a laser service engineer. A ${machineName} just stopped cutting.`,
-    `Below are the machine's own events leading up to the stop, oldest first, exactly as collected (read-only) from the machine.`,
+    `Below are the machine's own events around the stop (before it, and the short time after it), oldest first, exactly as collected (read-only) from the machine.`,
     `Each line: [line number] clock time, what happened. Alarm numbers are TRUMPF message numbers.`,
     ``,
     ...contextLines,
@@ -38,6 +40,7 @@ export function buildPrompt(machineName: string, contextLinesIn: string[]): stri
     `Investigate like a service engineer: what happened, in what order, and the most likely reason. Only use what is in`,
     `these events; you see alarms and states, not sensor readings, so say "likely" where you infer. Write for a shop floor:`,
     `plain English, no alarm numbers, no dates. Times: copy the clock times exactly as written in the events (hh:mm:ss.ss).`,
+    `Order: events with the same clock second happened at the same moment; never say "then", "after" or "moments later" between them.`,
     `Reply with ONLY this JSON, nothing else:`,
     `{"headline": "max 10 words",`,
     ` "what_happened": "2 short sentences",`,
@@ -45,7 +48,9 @@ export function buildPrompt(machineName: string, contextLinesIn: string[]): stri
     ` "likely_cause": "1 sentence, max 25 words",`,
     ` "where_to_look": "shop supply | machine | handling | operator",`,
     ` "checks": ["exactly 3 things to check, most likely first, max 12 words each"],`,
-    ` "key_events": [{"line": "the [line number] of one of the 2 to 4 errors or warnings that most directly led to the fault", "why": "one sentence, max 35 words, exactly in the form: Because of <this event>, we deduced <what it means>, which explains <its part in the stop>."}]}`,
+    ` "case_facts": [the [line numbers] of the 2 to 5 errors or warnings that are the key facts of the case, in time order; include any that got worse after the stop],`,
+    ` "case_reasoning": "1 to 2 short sentences, professional and plain: what these facts point to when taken together (connect them; do not just repeat each alarm)",`,
+    ` "case_conclusion": "1 short sentence: the most likely cause and where to look"}`,
   ].join("\n");
 }
 
@@ -58,9 +63,11 @@ function parseAnswer(text: string): Investigation {
     timeline: Array.isArray(a.timeline) ? a.timeline.slice(0, 6).map((x: any) => ({ time: String(x.time ?? ""), event: String(x.event ?? "") })) : [],
     likely_cause: String(a.likely_cause),
     where_to_look: String(a.where_to_look ?? ""), checks: a.checks.map(String).slice(0, 5),
-    key_events: (Array.isArray(a.key_events) ? a.key_events : []).slice(0, 5)
-      .map((k: any) => ({ line: Number(String(k.line ?? "").replace(/\D/g, "")), why: String(k.why ?? "") }))
+    key_events: (Array.isArray(a.case_facts) ? a.case_facts : []).slice(0, 6)
+      .map((n: any) => ({ line: Number(String(typeof n === "object" ? n.line : n).replace(/\D/g, "")) }))
       .filter((k: any) => Number.isFinite(k.line) && k.line > 0),
+    case_reasoning: String(a.case_reasoning ?? ""),
+    case_conclusion: String(a.case_conclusion ?? ""),
   };
 }
 

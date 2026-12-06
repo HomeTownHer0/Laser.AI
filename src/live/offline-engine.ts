@@ -7,7 +7,7 @@ import { openDbReadOnly } from "../db.ts";
 import { findStops, STOP_SIGNAL_NODES, type AlarmRow, type SignalRow } from "../stop-rules.ts";
 import { describeAlarm, describeReading, FEED_NODES, friendlyProgram, plainAlarmText } from "../plain-events.ts";
 import { plainCause } from "../plain-causes.ts";
-import { investigate } from "./investigate.ts";
+import { investigate, localClock } from "./investigate.ts";
 import { loadFromCache, MACHINE_NAMES, ROLES, saveToCache, type FeedItem } from "./engine.ts";
 
 const SPEED = Number(process.env.LIVE_REPLAY_SPEED ?? 25);
@@ -137,13 +137,13 @@ export class OfflineEngine {
     // The same events the feed showed, in plain words; the AI reads exactly these, so the count matches.
     const items = this.feed.filter((f) => f.machine_id === m && Date.parse(f.t) >= from && Date.parse(f.t) <= to)
       .slice(-60).map((f) => ({ t: f.t, text: f.text }));
-    const context = items.map((l) => `${l.t.slice(11, 22)}  ${l.text}`);
+    const context = items.map((l) => `${localClock(l.t)}  ${l.text}`);
     const inv: any = { stop_id: stopId, machine_id: m, status: "investigating", started_at: new Date().toISOString(),
       data_used: `${context.length} machine events (the 2 min before the stop)`, events_used: items };
     this.investigations.push(inv);
     this.emit("stops", { stops: this.stopsState, investigations: this.investigations });
     try {
-      const answer = await investigate(MACHINE_NAMES[m] ?? m, context, 25_000, stoppedAt.slice(11, 22));
+      const answer = await investigate(MACHINE_NAMES[m] ?? m, context, 25_000, localClock(stoppedAt));
       saveToCache(m, alarm, answer);
       Object.assign(inv, answer, { status: "done", analyzer: "ai", finished_at: new Date().toISOString() });
     } catch (e) {

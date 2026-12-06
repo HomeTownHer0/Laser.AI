@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { findStops, STOP_SIGNAL_NODES, type AlarmRow, type SignalRow } from "../stop-rules.ts";
 import { describeAlarm, describeReading, FEED_NODES, friendlyProgram, plainAlarmText, type FeedLine } from "../plain-events.ts";
 import { plainCause } from "../plain-causes.ts";
-import { analyzerName, investigate } from "./investigate.ts";
+import { analyzerName, investigate, localClock } from "./investigate.ts";
 import { deleteLiveRows, KEEP_HOURS } from "./cleanup.ts";
 import { boxIsRunning, startBox, stopBox } from "./box.ts";
 
@@ -298,7 +298,7 @@ export class LiveEngine {
       await insert("investigating", { context_used: context.join("\n"), data_used: dataUsed, events_used: items });
       await this.refreshInvestigations();
       this.emit("investigating", { stop_id: stopId, machine_id: machineId });
-      const answer = await investigate(MACHINE_NAMES[machineId] ?? machineId, context, 120_000, stoppedAt.slice(11, 22));
+      const answer = await investigate(MACHINE_NAMES[machineId] ?? machineId, context, 120_000, localClock(stoppedAt));
       saveToCache(machineId, alarmNumber, answer);
       await insert("done", { ...answer, context_used: context.join("\n"), data_used: dataUsed, events_used: items, finished_at: new Date().toISOString() });
     } catch (e) {
@@ -335,7 +335,7 @@ export class LiveEngine {
         text: row.is_active ? `${row.level === "Error" ? "Alarm" : "Warning"}: ${plain}` : `Cleared: ${plain}` });
     }
     const kept = lines.sort((x, y) => x.t.localeCompare(y.t)).slice(-80);
-    return { ai: kept.map((l) => `${l.t.slice(11, 22)}  ${l.ai}`), items: kept.map((l) => ({ t: l.t, text: l.text })) };
+    return { ai: kept.map((l) => `${localClock(l.t)}  ${l.ai}`), items: kept.map((l) => ({ t: l.t, text: l.text })) };
   }
 
 }

@@ -24,6 +24,13 @@ export interface Investigation {
   case_conclusion: string;
 }
 
+// Clock time on this Mac (same as the page shows), e.g. "05:17:56.42". The AI sees these, not UTC.
+export function localClock(iso: string): string {
+  const d = new Date(iso);
+  const p = (n: number, w = 2) => String(n).padStart(w, "0");
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}.${p(Math.floor(d.getMilliseconds() / 10))}`;
+}
+
 export function analyzerName(): string {
   return (process.env.AI_ANALYZER ?? "claude-code").trim();
 }

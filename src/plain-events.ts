@@ -13,10 +13,14 @@ const GERMAN: Record<string, string> = {
 };
 
 export function plainAlarmText(alarmNumber: string, message: string | null): string {
+  const device = /participant (\d+) has failed/i.exec(message ?? "");
+  if (device) return `Fieldbus device ${device[1]} not responding`;
   if (PLAIN_CAUSES[alarmNumber]) return PLAIN_CAUSES[alarmNumber].text;
   const m = (message ?? "").trim();
-  const english = GERMAN[m] ?? m;
-  return english.replace(/,?\s*cause \d+.*$/i, "").replace(/!$/, "").trim() || "Machine message";
+  let english = (GERMAN[m] ?? m).replace(/,?\s*\(?cause \d+.*$/i, "").replace(/!$/, "").trim();
+  // Manual-style messages: keep the first sentence only.
+  if (english.length > 70) english = english.split(/(?<=[.])\s/)[0].replace(/\.$/, "");
+  return english || "Machine message";
 }
 
 export function describeAlarm(a: { alarm_number: string; level: string; is_active: number; message: string | null }): FeedLine | null {

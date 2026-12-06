@@ -143,7 +143,7 @@ export class OfflineEngine {
     this.investigations.push(inv);
     this.emit("stops", { stops: this.stopsState, investigations: this.investigations });
     try {
-      const answer = await investigate(MACHINE_NAMES[m] ?? m, context, 25_000);
+      const answer = await investigate(MACHINE_NAMES[m] ?? m, context, 25_000, stoppedAt.slice(11, 22));
       saveToCache(m, alarm, answer);
       Object.assign(inv, answer, { status: "done", analyzer: "ai", finished_at: new Date().toISOString() });
     } catch (e) {

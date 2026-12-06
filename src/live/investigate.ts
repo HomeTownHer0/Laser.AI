@@ -28,12 +28,14 @@ export function analyzerName(): string {
   return (process.env.AI_ANALYZER ?? "claude-code").trim();
 }
 
-export function buildPrompt(machineName: string, contextLinesIn: string[]): string {
+export function buildPrompt(machineName: string, contextLinesIn: string[], stopClock?: string): string {
   const contextLines = contextLinesIn.map((l, i) => `[${i + 1}] ${l}`);
   return [
     `You help a laser service engineer. A ${machineName} just stopped cutting.`,
     `Below are the machine's own events around the stop (before it, and the short time after it), oldest first, exactly as collected (read-only) from the machine.`,
     `Each line: [line number] clock time, what happened. Alarm numbers are TRUMPF message numbers.`,
+    ...(stopClock ? [`The program stopped at ${stopClock}. Errors that come after that moment did not cause the stop; treat them as`,
+      `consequences or separate issues, and name the cause from what was active at the stop.`] : []),
     ``,
     ...contextLines,
     ``,
@@ -47,7 +49,7 @@ export function buildPrompt(machineName: string, contextLinesIn: string[]): stri
     ` "timeline": [{"time": "hh:mm:ss.ss", "event": "3 to 4 steps that led to the stop, oldest first, max 10 words each"}],`,
     ` "likely_cause": "1 sentence, max 25 words",`,
     ` "where_to_look": "shop supply | machine | handling | operator",`,
-    ` "checks": ["exactly 3 things to check, most likely first, max 12 words each"],`,
+    ` "checks": ["exactly 3 things to check, most likely first, max 12 words each; do not start with the word Check"],`,
     ` "case_facts": [the [line numbers] of the 2 to 5 errors or warnings that are the key facts of the case, in time order; include any that got worse after the stop],`,
     ` "case_reasoning": "1 to 2 short sentences, professional and plain: what these facts point to when taken together (connect them; do not just repeat each alarm)",`,
     ` "case_conclusion": "1 short sentence: the most likely cause and where to look"}`,
@@ -134,8 +136,8 @@ async function runAnthropicApi(prompt: string, timeoutMs: number): Promise<Inves
   return parseAnswer(body.content.map((c: any) => c.text ?? "").join(""));
 }
 
-export async function investigate(machineName: string, contextLines: string[], timeoutMs = 120_000): Promise<Investigation> {
-  const prompt = buildPrompt(machineName, contextLines);
+export async function investigate(machineName: string, contextLines: string[], timeoutMs = 120_000, stopClock?: string): Promise<Investigation> {
+  const prompt = buildPrompt(machineName, contextLines, stopClock);
   switch (analyzerName()) {
     case "anthropic-api": return runAnthropicApi(prompt, timeoutMs);
     case "off": throw new Error("AI is switched off (AI_ANALYZER=off).");

@@ -20,6 +20,20 @@ export const PLAIN_CAUSES: Record<string, PlainCause> = {
   "7054217":  { text: "Unloading station was not ready to take the part", source: "handling" },
   "70104":    { text: "Height control drove the Z axis onto its lower limit", source: "machine" },
   "10621":    { text: "Z axis resting on its lower software limit", source: "machine" },
+  // Long or manual-style machine messages, in short plain words:
+  "80102517": { text: "Fieldbus device not responding", source: "machine" },
+  "80101807": { text: "Sorting flap safety switch reacted too slowly", source: "machine" },
+  "7110160":  { text: "Unloading area light barrier triggered", source: "handling" },
+  "7130050":  { text: "Axis 1 drive switched off", source: "machine" },
+  "7130061":  { text: "Axis 1 drive enable missing", source: "machine" },
+  "7115031":  { text: "Conveyor belt lubrication error", source: "machine" },
+  "7120115":  { text: "Laser source did not respond on the fieldbus", source: "machine" },
+  "70941":    { text: "Cutting settings not optimal for one contour", source: "machine" },
+  "80200116": { text: "Waiting for laser processing to be enabled", source: "machine" },
+  "7055000":  { text: "Sorting arm brake test running (axis RA1)", source: "machine" },
+  "7055010":  { text: "Sorting arm brake test running (axis RA2)", source: "machine" },
+  "7060000":  { text: "A parts-check light barrier was switched off by hand", source: "handling" },
+  "7050107":  { text: "Scrap skeleton must be removed before loading", source: "handling" },
 };
 
 export function plainCause(alarmNumber: string | null, machineText: string | null): PlainCause | null {

@@ -83,6 +83,7 @@
   .feed li time { color: var(--faint); font-variant-numeric: tabular-nums; }
   .feed li i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
   .feed li.clear { color: var(--muted); }
+  .feed li em.times { font-style: normal; font-size: 11px; color: var(--faint); margin-left: 6px; letter-spacing: .04em; }
   .feed li.fault { color: #ffb3ad; font-weight: 600; }
   @keyframes slide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
   .empty { color: var(--faint); font-size: 13px; padding: 10px 0; }
@@ -258,9 +259,24 @@ function renderFeed(m, newItems) {
   if (!newItems) list.innerHTML = "";
   if (list.querySelector(".empty")) list.innerHTML = "";
   for (const f of items) {
+    // An alarm that keeps switching on and off is shown as one line with a count (e.g. "×6").
+    const base = f.text.replace(/^Cleared: /, "");
+    const recent = [...list.children].slice(0, 8).find((li) => li.dataset.base === base);
+    if (recent) {
+      const cleared = f.text.startsWith("Cleared: ");
+      const on = Number(recent.dataset.on || 1) + (cleared ? 0 : 1);
+      recent.dataset.on = on;
+      recent.dataset.times += " " + f.t.slice(11, 22);
+      recent.querySelector("time").textContent = clock(f.t);
+      recent.querySelector("span").innerHTML = `${esc(base)}${on > 1 ? ` <em class="times">×${on}</em>` : ""}${cleared ? ` <em class="times">cleared</em>` : ""}`;
+      continue;
+    }
     const li = document.createElement("li");
     li.className = f.tone;
     li.dataset.t = f.t.slice(11, 22);
+    li.dataset.times = li.dataset.t;
+    li.dataset.base = base;
+    li.dataset.on = f.text.startsWith("Cleared: ") ? 0 : 1;
     li.style.animation = newItems ? "" : "none";
     li.innerHTML = `<time>${clock(f.t)}</time><i style="background:${TONE[f.tone]}"></i><span>${esc(f.text)}</span>`;
     // If someone has scrolled down to read older events, keep their place while new ones arrive on top.
@@ -274,6 +290,7 @@ function renderFeed(m, newItems) {
 }
 
 // Highlight the events the AI named as leading to the fault.
+const scrolledFor = new Set();
 function markKeyEvents() {
   for (const m of state.machines) {
     const cur = currentFault(m);
@@ -285,9 +302,16 @@ function markKeyEvents() {
     for (const k of keys) {
       // Same moment and same event (the report says "Alarm: …", the feed shows the event text itself).
       const plain = k.text.replace(/^(Alarm|Warning): /, "");
-      const hit = items.filter((li) => li.dataset.t === k.t && li.textContent.includes(plain)).at(-1)
-        ?? items.filter((li) => li.dataset.t === k.t).at(-1);
+      const at = (li) => (li.dataset.times || li.dataset.t).split(" ").includes(k.t);
+      const hit = items.filter((li) => at(li) && li.textContent.includes(plain)).at(-1) ?? items.filter(at).at(-1);
       if (hit) hit.classList.add("key");
+    }
+    // When the report arrives, scroll this feed so the events that led to the fault are in view (once per report).
+    const firstKey = items.filter((li) => li.classList.contains("key")).at(-1);
+    if (firstKey && inv && !scrolledFor.has(inv.stop_id)) {
+      scrolledFor.add(inv.stop_id);
+      const feed = firstKey.parentElement;
+      feed.scrollTop = Math.max(0, firstKey.offsetTop - feed.offsetTop - feed.clientHeight / 2);
     }
   }
 }
@@ -373,7 +397,8 @@ function renderStatus() {
     box.classList.toggle("alive", alive);
     $("[data-st-title]", box).textContent = title;
     $("[data-st-sub]", box).innerHTML = sub;
-    $("[data-count]", el(m)).textContent = `${state.pipeline.per_machine?.[m.machine_id]?.events?.toLocaleString() ?? 0} stored`;
+    const downFor = cur ? cur.down_seconds : null;
+    $("[data-count]", el(m)).textContent = downFor != null ? `Down for ${downFor >= 60 ? `${Math.floor(downFor / 60)} min ${Math.round(downFor % 60)} s` : `${Math.round(downFor)} s`}` : "";
   }
 }
 
@@ -398,7 +423,7 @@ function renderAI() {
         <h3>${esc(inv.headline)}</h3>
         ${chain.length ? `<ol class="chain">${chain.map((c) => `<li><time>${aiClock(c.time)}</time>${esc(c.event)}</li>`).join("")}</ol>` : `<p>${esc(inv.what_happened)}</p>`}
         <p><b>Likely cause:</b> ${esc(inv.likely_cause)}${inv.where_to_look ? ` <span style="color:var(--muted)">(look at: ${esc(inv.where_to_look)})</span>` : ""}</p>
-        ${checks.length ? `<p class="label" style="margin-top:6px">Check</p><ul>${checks.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : ""}
+        ${checks.length ? `<p class="label" style="margin-top:6px">Check</p><ul>${checks.map((c) => `<li>${esc(String(c).replace(/^check\s+(that\s+|whether\s+|the\s+)?/i, "").replace(/^./, (x) => x.toUpperCase()))}</li>`).join("")}</ul>` : ""}
         ${nKeys ? `<p style="margin-top:8px"><a href="#" class="evlink" data-events="${esc(inv.stop_id)}">${nKeys} error${nKeys === 1 ? "" : "s"} led to this →</a></p>` : ""}
         <div class="foot">Written by AI${offline ? " (saved answer, offline)" : ""} from the collected machine data · ${clock(inv.finished_at ?? inv.started_at)}</div></div>`;
     } else {

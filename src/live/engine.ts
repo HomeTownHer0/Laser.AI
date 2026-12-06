@@ -298,7 +298,7 @@ export class LiveEngine {
       await insert("investigating", { context_used: context.join("\n"), data_used: dataUsed, events_used: items });
       await this.refreshInvestigations();
       this.emit("investigating", { stop_id: stopId, machine_id: machineId });
-      const answer = await investigate(MACHINE_NAMES[machineId] ?? machineId, context);
+      const answer = await investigate(MACHINE_NAMES[machineId] ?? machineId, context, 120_000, stoppedAt.slice(11, 22));
       saveToCache(machineId, alarmNumber, answer);
       await insert("done", { ...answer, context_used: context.join("\n"), data_used: dataUsed, events_used: items, finished_at: new Date().toISOString() });
     } catch (e) {

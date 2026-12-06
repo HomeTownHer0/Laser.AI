@@ -75,7 +75,10 @@
 
   /* Feed */
   .feed-head { display: flex; justify-content: space-between; align-items: baseline; }
-  .feed { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow: hidden; display: flex; flex-direction: column; }
+  .feed { list-style: none; margin: 0; padding: 0 6px 0 0; max-height: 330px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column;
+    scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .feed::-webkit-scrollbar { width: 6px; }
+  .feed::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
   .feed li { display: grid; grid-template-columns: 72px 12px 1fr; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; animation: slide .35s ease both; }
   .feed li time { color: var(--faint); font-variant-numeric: tabular-nums; }
   .feed li i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
@@ -219,7 +222,7 @@ es.addEventListener("feed", (e) => {
   const item = pending.shift();
   if (item) {
     state.feed.push(item);
-    if (state.feed.length > 600) state.feed.splice(0, state.feed.length - 600);
+    if (state.feed.length > 2000) state.feed.splice(0, state.feed.length - 2000);
     for (const m of state.machines) renderFeed(m, [item]);
     renderStatus(); renderAI();
   }
@@ -251,17 +254,22 @@ function renderFeed(m, newItems) {
   const list = $("[data-feed]", el(m));
   const mine = state.feed.filter((f) => f.machine_id === m.machine_id);
   if (!mine.length) return;
-  const items = newItems ? newItems.filter((f) => f.machine_id === m.machine_id) : mine.slice(-30);
+  const items = newItems ? newItems.filter((f) => f.machine_id === m.machine_id) : mine;
   if (!newItems) list.innerHTML = "";
   if (list.querySelector(".empty")) list.innerHTML = "";
   for (const f of items) {
     const li = document.createElement("li");
     li.className = f.tone;
     li.dataset.t = f.t.slice(11, 22);
+    li.style.animation = newItems ? "" : "none";
     li.innerHTML = `<time>${clock(f.t)}</time><i style="background:${TONE[f.tone]}"></i><span>${esc(f.text)}</span>`;
+    // If someone has scrolled down to read older events, keep their place while new ones arrive on top.
+    const reading = newItems && list.scrollTop > 4;
+    const before = list.scrollHeight;
     list.prepend(li);
+    if (reading) list.scrollTop += list.scrollHeight - before;
   }
-  while (list.children.length > 30) list.lastElementChild.remove();
+  while (list.children.length > 600) list.lastElementChild.remove(); // the whole run stays scrollable
   markKeyEvents();
 }
 

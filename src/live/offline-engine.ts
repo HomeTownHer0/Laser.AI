@@ -51,7 +51,7 @@ export class OfflineEngine {
   snapshot() {
     return {
       machines: this.machines.map((id) => ({ machine_id: id, name: MACHINE_NAMES[id] ?? id, role: ROLES[id] ?? "" })),
-      feed: this.feed.slice(-200), stops: this.stopsState, investigations: this.investigations, pipeline: this.pipeline(),
+      feed: this.feed.slice(-1200), stops: this.stopsState, investigations: this.investigations, pipeline: this.pipeline(),
       analyzer: "offline", demo: this.demo, offline: true,
     };
   }

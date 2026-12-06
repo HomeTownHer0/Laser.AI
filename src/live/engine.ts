@@ -65,7 +65,7 @@ export class LiveEngine {
   snapshot() {
     return {
       machines: this.machines.map((id) => ({ machine_id: id, name: MACHINE_NAMES[id] ?? id, role: ROLES[id] ?? "" })),
-      feed: this.feed.slice(-200), stops: this.stopsState, investigations: this.investigationsState, pipeline: this.pipeline,
+      feed: this.feed.slice(-1200), stops: this.stopsState, investigations: this.investigationsState, pipeline: this.pipeline,
       analyzer: analyzerName(), demo: this.demo,
     };
   }
@@ -179,7 +179,7 @@ export class LiveEngine {
     if (fresh.length) {
       fresh.sort((x, y) => x.t.localeCompare(y.t));
       this.feed.push(...fresh);
-      if (this.feed.length > 600) this.feed.splice(0, this.feed.length - 600);
+      if (this.feed.length > 1200) this.feed.splice(0, this.feed.length - 1200);
       if (this.sentIds.size > 20000) this.sentIds = new Set(this.feed.map((f) => f.id));
       this.emit("feed", fresh);
     }

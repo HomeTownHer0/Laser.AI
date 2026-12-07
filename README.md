@@ -1,71 +1,52 @@
-# Laser Consumables MVP
+# Laser Data: "Why did the machine stop?"
 
-An agent that watches laser machine data, estimates when consumables (protective glass, nozzles) will run out, and places a capped, approved reorder.
+Live downtime diagnosis for laser cutting machines. Machine data streams from a read-only collector into a
+cloud database; when a machine stops on a fault, plain code finds the stop and its likely cause, and an AI
+writes a short report a technician can act on.
 
-**Status:** Early build. All machine data is simulated. Not affiliated with or endorsed by TRUMPF.
+**Status:** working demo. Machine data comes from two real recordings that ship with TRUMPF's open-source
+OPC UA demo server, replayed as live machines. Not affiliated with or endorsed by TRUMPF.
 
 ## How it fits together
 
 ```
-TRUMPF MachineDemoServer (simulated machine, OPC UA)
-        |  read-only
-Collector  -> records beam-on time and machine messages into a local database
-        |
-MCP server -> read-only tools: consumable status, order history
-        |
-Agent      -> spending cap, supplier allowlist, human approval above the cap
-        |
-Supplier   -> mock supplier; payment by normal rail or USDC on Solana devnet
+Docker box:  2 replayed machines (TRUMPF demo server, unchanged) --read-only--> collector
+                                                                                 | adds rows only
+Supabase (cloud database, locked to the public)  <-------------------------------+
+      |
+This Mac:  page server (localhost): live event feed, stop finder, AI report --> http://localhost:4321
 ```
 
-## Folder layout
+- **Collector** (`src/collector-box/`): subscribes to the machines, never writes to them, and adds raw rows
+  to Supabase with its own add-only login.
+- **Stop finder** (`src/stop-rules.ts`): every stop, who/what stopped it, the likely cause, time down.
+  Plain code, same rules for recorded and live data.
+- **AI report** (`src/live/`): the events around a fault go to the AI, which writes the report: what
+  happened, the facts of the case, the likely cause, what to check. The AI has no tools; it only answers.
+  "Connect your AI" on the page lets a shop use its own Claude, ChatGPT, Gemini or other AI key.
+- **Page** (`web/index.html`): Start demo / Reset, two machines side by side, approved reports, offline backup.
 
-| Path | Contents |
-| --- | --- |
-| `vendor/OpcUaMachineTools/` | TRUMPF's open-source OPC UA examples (MIT), unchanged |
-| `docs/` | Design notes and setup guides |
-| `collector/` | To be built: OPC UA client that records machine data |
-| `mcp-server/` | To be built: read-only MCP tools |
-| `agent/` | To be built: reorder agent and spending checks |
-| `supplier/` | To be built: mock supplier and payment |
-| `data/sim/` | Simulated order history and stock |
+## Run the demo (Mac)
 
-## Run the simulated machine (macOS)
-
-Requires Python 3.12 or newer.
+Needs Node.js 22.13+, Docker Desktop, and once: `npm install`, `npm run setup:supabase` (database password),
+`npm run setup:collector-login` (collector's own login), `npm run ai:login` (sign Claude Code in), and
+optionally Supabase's certificate saved as `data/supabase-ca.crt` (so the database's identity is checked).
 
 ```bash
-brew install python@3.12
-cd ~/Projects/laser-consumables-mvp
-python3.12 -m venv .venv-mac
-.venv-mac/bin/pip install "asyncua>=2.0.1"
-cd vendor/OpcUaMachineTools/MachineDemoServer/Python
-../../../../.venv-mac/bin/python PythonMachineDemoServer.py
+npm run demo          # pre-flight check, then opens http://localhost:4321 on "Ready"
+npm run demo:stop     # stop everything
+npm run demo:offline  # backup with no internet: plays from this Mac
 ```
 
-The server listens at `opc.tcp://127.0.0.1:50000` and replays a recorded machine session in a loop (20x speed, set in `ReplayConfiguration.xml`). Browse it with the free UaExpert client from Unified Automation.
-
-Key signals (namespace `http://trumpf.com/TRUMPF-Interfaces/`):
-
-| Node ID | Signal | Notes |
-| --- | --- | --- |
-| `59` | NetBeamOnTime | Beam-on time of the current or last program; resets each program, so the collector must add it up |
-| `179` | Messages | Machine alarm and message events; match by AlarmIdentifier, not text |
-| `35.Running` | Program running | Also `35.Stopped`, `35.Aborted`, `35.Ended` |
-| `43.NetRunTime` | Net run time | Also gross run time and net processing time |
-
-## Differences from a real machine
-
-- A real shop connects through TRUMPF's OPC UA Proxy with a licensed OPC UA option per machine.
-- The real proxy offers only the secure Basic256Sha256 endpoint and checks client certificates; the demo server also has an open endpoint and accepts any certificate. This project connects securely.
-- Available signals depend on the machine and its licensed interface packages.
+Details: `docs/LIVE_DEMO.md` (the demo), `docs/DOCKER.md` (the box, Raspberry Pi / Mac mini).
 
 ## Rules
 
-- Read-only: nothing in this project writes to a machine.
-- No keys, wallet files or real shop data in the repo.
-- Devnet only for any blockchain payment.
+- Read-only to machines, always.
+- No keys or passwords in git: `.env`, `docker/collector.env`, `data/ai-settings.json` stay on this Mac.
+- The cloud database is locked to the public; the page reads it through this Mac's server only.
 
 ## Credits
 
-`vendor/OpcUaMachineTools` is TRUMPF's MIT-licensed repository ([source](https://github.com/TRUMPF-IoT/OpcUaMachineTools)), included unchanged.
+`vendor/OpcUaMachineTools` is TRUMPF's MIT-licensed repository
+([source](https://github.com/TRUMPF-IoT/OpcUaMachineTools)), included unchanged; its license file is kept with it.

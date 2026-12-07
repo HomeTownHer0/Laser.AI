@@ -28,7 +28,11 @@ if (machines.length === 0) throw new Error("Set MACHINES, e.g. trulaser=opc.tcp:
 const pool = new pg.Pool({
   host: process.env.SUPABASE_DB_HOST, port: Number(process.env.SUPABASE_DB_PORT ?? 5432),
   user: process.env.SUPABASE_DB_USER, database: process.env.SUPABASE_DB_NAME ?? "postgres",
-  password: process.env.SUPABASE_DB_PASSWORD, ssl: { rejectUnauthorized: false }, max: 2,
+  password: process.env.SUPABASE_DB_PASSWORD, max: 2,
+  // With Supabase's certificate authority provided (SUPABASE_CA_B64), the server certificate is checked too.
+  ssl: process.env.SUPABASE_CA_B64
+    ? { ca: Buffer.from(process.env.SUPABASE_CA_B64, "base64").toString("utf8"), rejectUnauthorized: true, servername: process.env.SUPABASE_DB_HOST }
+    : { rejectUnauthorized: false },
 });
 
 // ---------- buffer: rows wait here until they are safely online ----------

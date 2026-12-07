@@ -6,6 +6,7 @@ import { writeFileSync, existsSync, readFileSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import pg from "pg";
+import { sslOptions } from "./supabase.ts";
 
 const ENV = join(import.meta.dirname, "..", ".env");
 const PROJECT_REF = "ugcnypiglgywyhqrcakh"; // Supabase project laser-data-mvp
@@ -42,7 +43,7 @@ const settings = {
 // Check it works before saving.
 const client = new pg.Client({
   host: settings.SUPABASE_DB_HOST, port: Number(settings.SUPABASE_DB_PORT), user: settings.SUPABASE_DB_USER,
-  database: settings.SUPABASE_DB_NAME, password, ssl: { rejectUnauthorized: false }, connectionTimeoutMillis: 10000,
+  database: settings.SUPABASE_DB_NAME, password, ssl: sslOptions(settings.SUPABASE_DB_HOST), connectionTimeoutMillis: 10000,
 });
 try {
   await client.connect();

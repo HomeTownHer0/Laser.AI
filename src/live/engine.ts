@@ -13,6 +13,7 @@ import { describeAlarm, describeReading, FEED_NODES, friendlyProgram, plainAlarm
 import { plainCause } from "../plain-causes.ts";
 import { analyzerName, investigate, localClock } from "./investigate.ts";
 import { deleteLiveRows, KEEP_HOURS } from "./cleanup.ts";
+import { fromApproved, getApproved, setApproved, toApproved } from "./approved.ts";
 import { boxIsRunning, startBox, stopBox } from "./box.ts";
 
 export const MACHINE_NAMES: Record<string, string> = { trulaser: "TruLaser", "trulaser-center": "TruLaser Center" };
@@ -66,7 +67,7 @@ export class LiveEngine {
     return {
       machines: this.machines.map((id) => ({ machine_id: id, name: MACHINE_NAMES[id] ?? id, role: ROLES[id] ?? "" })),
       feed: this.feed.slice(-1200), stops: this.stopsState, investigations: this.investigationsState, pipeline: this.pipeline,
-      analyzer: analyzerName(), demo: this.demo,
+      analyzer: analyzerName(), demo: this.demo, speed: SPEED, runStart: this.runStart,
     };
   }
 
@@ -96,10 +97,16 @@ export class LiveEngine {
     }, "trim");
   }
 
+  // The replay plays SPEED times faster than the machine did; turn a wall-clock time back into machine time.
+  private machineIso(iso: string) {
+    const start = Date.parse(this.runStart);
+    return new Date(start + (Date.parse(iso) - start) * SPEED).toISOString();
+  }
+
   private setDemo(state: LiveEngine["demo"]["state"], message = "") {
     this.demo = { state, startedAt: this.demo.startedAt, message };
     if (state === "running" || state === "starting") this.demo.startedAt = this.runStart;
-    this.emit("demo", this.demo);
+    this.emit("demo", { ...this.demo, runStart: this.runStart, speed: SPEED });
   }
 
   // Start button: clean slate, then start the two machines and the collector from the beginning.
@@ -119,6 +126,17 @@ export class LiveEngine {
     await this.clearAll();
     this.setDemo("ready");
     return this.demo;
+  }
+
+  // Presenter: lock in (or release) the report shown for a stop, for every future run of the same fault.
+  approveReport(stopId: string, approve: boolean) {
+    const stop = this.stopsState.find((x) => x.stop_id === stopId);
+    const inv = this.investigationsState.find((i) => i.stop_id === stopId);
+    if (!stop || !inv) throw new Error("That report is no longer on screen.");
+    if (!approve) { setApproved(stop.machine_id, stop.main_alarm_number, null); return { approved: false }; }
+    if (inv.status !== "done") throw new Error("The report is not finished yet.");
+    setApproved(stop.machine_id, stop.main_alarm_number, toApproved(inv, localClock(this.machineIso(stop.stopped_at))));
+    return { approved: true };
   }
 
   private async clearAll() {
@@ -298,7 +316,16 @@ export class LiveEngine {
       await insert("investigating", { context_used: context.join("\n"), data_used: dataUsed, events_used: items });
       await this.refreshInvestigations();
       this.emit("investigating", { stop_id: stopId, machine_id: machineId });
-      const answer = await investigate(MACHINE_NAMES[machineId] ?? machineId, context, 120_000, localClock(stoppedAt));
+      const stopClock = localClock(this.machineIso(stoppedAt));
+      const approved = getApproved(machineId, alarmNumber);
+      if (approved) {
+        // A presenter approved a report for this fault: show that same report (with this run's times).
+        await new Promise((r) => setTimeout(r, 2500));
+        await insert("done", { ...fromApproved(approved, stopClock, items), analyzer: "approved report", context_used: context.join("\n"),
+          data_used: dataUsed, events_used: items, finished_at: new Date().toISOString() });
+        return;
+      }
+      const answer = await investigate(MACHINE_NAMES[machineId] ?? machineId, context, 120_000, stopClock);
       saveToCache(machineId, alarmNumber, answer);
       await insert("done", { ...answer, context_used: context.join("\n"), data_used: dataUsed, events_used: items, finished_at: new Date().toISOString() });
     } catch (e) {
@@ -335,7 +362,7 @@ export class LiveEngine {
         text: row.is_active ? `${row.level === "Error" ? "Alarm" : "Warning"}: ${plain}` : `Cleared: ${plain}` });
     }
     const kept = lines.sort((x, y) => x.t.localeCompare(y.t)).slice(-80);
-    return { ai: kept.map((l) => `${localClock(l.t)}  ${l.ai}`), items: kept.map((l) => ({ t: l.t, text: l.text })) };
+    return { ai: kept.map((l) => `${localClock(this.machineIso(l.t))}  ${l.ai}`), items: kept.map((l) => ({ t: l.t, text: l.text })) };
   }
 
 }

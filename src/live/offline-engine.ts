@@ -8,6 +8,7 @@ import { findStops, STOP_SIGNAL_NODES, type AlarmRow, type SignalRow } from "../
 import { describeAlarm, describeReading, FEED_NODES, friendlyProgram, plainAlarmText } from "../plain-events.ts";
 import { plainCause } from "../plain-causes.ts";
 import { investigate, localClock } from "./investigate.ts";
+import { fromApproved, getApproved } from "./approved.ts";
 import { loadFromCache, MACHINE_NAMES, ROLES, saveToCache, type FeedItem } from "./engine.ts";
 
 const SPEED = Number(process.env.LIVE_REPLAY_SPEED ?? 25);
@@ -52,7 +53,7 @@ export class OfflineEngine {
     return {
       machines: this.machines.map((id) => ({ machine_id: id, name: MACHINE_NAMES[id] ?? id, role: ROLES[id] ?? "" })),
       feed: this.feed.slice(-1200), stops: this.stopsState, investigations: this.investigations, pipeline: this.pipeline(),
-      analyzer: "offline", demo: this.demo, offline: true,
+      analyzer: "offline", demo: this.demo, offline: true, speed: SPEED, runStart: this.t0 ? new Date(this.t0).toISOString() : null,
     };
   }
   private pipeline() {
@@ -63,7 +64,7 @@ export class OfflineEngine {
     }
     return { per_machine: per, now: new Date().toISOString(), offline: true };
   }
-  private setDemo(state: string, message = "") { this.demo = { state, startedAt: this.t0 ? new Date(this.t0).toISOString() : null, message }; this.emit("demo", this.demo); }
+  private setDemo(state: string, message = "") { this.demo = { state, startedAt: this.t0 ? new Date(this.t0).toISOString() : null, message }; this.emit("demo", { ...this.demo, runStart: this.demo.startedAt, speed: SPEED }); }
 
   async startDemo() {
     if (this.demo.state === "running") return this.demo;
@@ -137,13 +138,22 @@ export class OfflineEngine {
     // The same events the feed showed, in plain words; the AI reads exactly these, so the count matches.
     const items = this.feed.filter((f) => f.machine_id === m && Date.parse(f.t) >= from && Date.parse(f.t) <= to)
       .slice(-60).map((f) => ({ t: f.t, text: f.text }));
-    const context = items.map((l) => `${localClock(l.t)}  ${l.text}`);
+    const machine = (iso: string) => new Date(this.t0 + (Date.parse(iso) - this.t0) * SPEED).toISOString();
+    const context = items.map((l) => `${localClock(machine(l.t))}  ${l.text}`);
     const inv: any = { stop_id: stopId, machine_id: m, status: "investigating", started_at: new Date().toISOString(),
       data_used: `${context.length} machine events (the 2 min before the stop)`, events_used: items };
     this.investigations.push(inv);
     this.emit("stops", { stops: this.stopsState, investigations: this.investigations });
     try {
-      const answer = await investigate(MACHINE_NAMES[m] ?? m, context, 25_000, localClock(stoppedAt));
+      const approved = getApproved(m, alarm);
+      if (approved) {
+        await new Promise((r) => setTimeout(r, 2500));
+        Object.assign(inv, fromApproved(approved, localClock(machine(stoppedAt)), items), { status: "done", analyzer: "approved report", finished_at: new Date().toISOString() });
+        this.running.delete(stopId);
+        this.emit("stops", { stops: this.stopsState, investigations: this.investigations });
+        return;
+      }
+      const answer = await investigate(MACHINE_NAMES[m] ?? m, context, 25_000, localClock(machine(stoppedAt)));
       saveToCache(m, alarm, answer);
       Object.assign(inv, answer, { status: "done", analyzer: "ai", finished_at: new Date().toISOString() });
     } catch (e) {

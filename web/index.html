@@ -83,6 +83,10 @@
   .feed li time { color: var(--faint); font-variant-numeric: tabular-nums; }
   .feed li i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
   .feed li.clear { color: var(--muted); }
+  .feed li.bucket { display: block; padding: 6px 0; }
+  .bucket-btn { font: inherit; font-size: 13px; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; width: 100%; text-align: left; }
+  .bucket-btn:hover { color: var(--text); }
+  .bucket-list { list-style: none; margin: 6px 0 0; padding: 0 0 0 10px; border-left: 2px solid var(--line); }
   .feed li em.times { font-style: normal; font-size: 11px; color: var(--faint); margin-left: 6px; letter-spacing: .04em; }
   .feed li.fault { color: #ffb3ad; font-weight: 600; }
   @keyframes slide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
@@ -225,14 +229,21 @@
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const clock = (t) => new Date(t).toLocaleTimeString([], { hour12: false });
+// Times on screen are MACHINE time: the replay runs faster than the machine did (state.speed),
+// so a time is stretched back out from the start of the run. Wall-clock times use wallClock.
+const wallClock = (t) => new Date(t).toLocaleTimeString([], { hour12: false });
+const clock = (t) => {
+  const start = Date.parse(state.runStart ?? ""), speed = Number(state.speed) || 1;
+  const ms = Date.parse(t);
+  return wallClock(isFinite(start) && ms >= start ? start + (ms - start) * speed : ms);
+};
 const TONE = { run: "var(--run)", info: "var(--info)", warn: "var(--warn)", fault: "var(--fault)", clear: "var(--faint)" };
 
 const state = { machines: [], feed: [], stops: [], investigations: [], pipeline: {}, analyzer: "" };
 
 const es = new EventSource("/api/live");
 es.addEventListener("hello", (e) => { if (typeof pending !== "undefined") pending.length = 0; Object.assign(state, JSON.parse(e.data)); build(); renderAll(); renderDemo(); });
-es.addEventListener("demo", (e) => { state.demo = JSON.parse(e.data); renderDemo(); renderPipeline(); renderStatus(); renderAI(); });
+es.addEventListener("demo", (e) => { state.demo = JSON.parse(e.data); if (state.demo.runStart) state.runStart = state.demo.runStart; if (state.demo.speed) state.speed = state.demo.speed; renderDemo(); renderPipeline(); renderStatus(); renderAI(); });
 
 // Presenter control: Start replays both machines once; the run stops by itself when the AI reports are in.
 const PLAY = '<svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>';
@@ -299,9 +310,26 @@ function renderFeed(m, newItems) {
   if (!newItems) list.innerHTML = "";
   if (list.querySelector(".empty")) list.innerHTML = "";
   for (const f of items) {
+    // After a fault, the shutdown chatter (more than 3 s of machine time after the stop) goes into one
+    // tucked-away line, "After the stop: N more events", so it doesn't bury the cause.
+    const fault = currentFault(m);
+    const lateMs = fault ? Date.parse(f.t) - Date.parse(fault.stopped_at) : -1;
+    const late = fault && lateMs * (Number(state.speed) || 1) > 3000;
+    let target = list;
+    if (late) {
+      let bucket = list.querySelector(":scope > li.bucket");
+      if (!bucket) {
+        bucket = document.createElement("li");
+        bucket.className = "bucket";
+        bucket.innerHTML = `<button type="button" class="bucket-btn"></button><ul class="bucket-list" hidden></ul>`;
+        bucket.querySelector("button").addEventListener("click", () => { const u = bucket.querySelector("ul"); u.hidden = !u.hidden; updateBucket(bucket); });
+        list.prepend(bucket);
+      }
+      target = bucket.querySelector("ul");
+    }
     // An alarm that keeps switching on and off is shown as one line with a count (e.g. "×6").
     const base = f.text.replace(/^Cleared: /, "");
-    const recent = [...list.children].slice(0, 8).find((li) => li.dataset.base === base);
+    const recent = [...target.children].filter((li) => li.dataset.base).slice(0, 8).find((li) => li.dataset.base === base);
     if (recent) {
       const cleared = f.text.startsWith("Cleared: ");
       const on = Number(recent.dataset.on || 1) + (cleared ? 0 : 1);
@@ -322,11 +350,17 @@ function renderFeed(m, newItems) {
     // If someone has scrolled down to read older events, keep their place while new ones arrive on top.
     const reading = newItems && list.scrollTop > 4;
     const before = list.scrollHeight;
-    list.prepend(li);
+    target.prepend(li);
+    if (target !== list) updateBucket(target.parentElement);
     if (reading) list.scrollTop += list.scrollHeight - before;
   }
   while (list.children.length > 600) list.lastElementChild.remove(); // the whole run stays scrollable
   markKeyEvents();
+}
+function updateBucket(bucket) {
+  const n = bucket.querySelectorAll("ul > li").length;
+  const open = !bucket.querySelector("ul").hidden;
+  bucket.querySelector("button").textContent = `After the stop: ${n} more event${n === 1 ? "" : "s"} ${open ? "▾" : "▸"}`;
 }
 
 // Highlight the events the AI named as leading to the fault.
@@ -337,6 +371,7 @@ function markKeyEvents() {
     const inv = cur && state.investigations.find((i) => i.stop_id === cur.stop_id && i.status === "done");
     const keys = keyTimes(inv);
     const items = [...el(m).querySelectorAll(".feed li[data-t]")];
+    const bucket = el(m).querySelector(".feed > li.bucket");
     items.forEach((li) => li.classList.remove("key"));
     // One highlighted line per time the AI named (the oldest matching line at that moment).
     for (const k of keys) {
@@ -344,7 +379,11 @@ function markKeyEvents() {
       const plain = k.text.replace(/^(Alarm|Warning): /, "");
       const at = (li) => (li.dataset.times || li.dataset.t).split(" ").includes(k.t);
       const hit = items.filter((li) => at(li) && li.textContent.includes(plain)).at(-1) ?? items.filter(at).at(-1);
-      if (hit) hit.classList.add("key");
+      if (hit) {
+        hit.classList.add("key");
+        // A fact of the case that came after the stop (e.g. nitrogen kept falling) stays in plain sight.
+        if (bucket && bucket.contains(hit)) { bucket.before(hit); updateBucket(bucket); }
+      }
     }
     // When the report arrives, scroll this feed so the events that led to the fault are in view (once per report).
     const firstKey = items.filter((li) => li.classList.contains("key")).at(-1);
@@ -388,7 +427,19 @@ function keyChain(inv, items) {
     .sort((a, b) => a.it.t.localeCompare(b.it.t));
 }
 function closeEvents() { $("#ev-panel").hidden = true; }
-document.addEventListener("click", (e) => {
+document.addEventListener("click", async (e) => {
+  const ap = e.target.closest("[data-approve]");
+  if (ap) {
+    e.preventDefault();
+    const on = ap.dataset.on === "1";
+    const r = await fetch(on ? "/api/report/approve" : "/api/report/unapprove", { method: "POST", headers: { "X-Laser-Demo": "1", "Content-Type": "application/json" }, body: JSON.stringify({ stop_id: ap.dataset.approve }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { ap.outerHTML = `<span style="color:var(--fault)">${esc(d.error ?? "Could not save")}</span>`; return; }
+    if (on) approvedNow.add(ap.dataset.approve); else approvedNow.delete(ap.dataset.approve);
+    if (!on && !approvedNow.size) ap.outerHTML = `<span style="color:var(--run)">Live AI will write the next report</span>`;
+    else renderAI();
+    return;
+  }
   const a = e.target.closest("[data-events]");
   if (a) { e.preventDefault(); openEvents(a.dataset.events); }
   else if (e.target.id === "ev-panel" || e.target.closest("#ev-close")) closeEvents();
@@ -466,7 +517,8 @@ function currentFault(m) {
   const cleared = after.some((f) => RESTART.test(f.text) || f.text === "Program running");
   return cleared ? null : fault;
 }
-const shownAt = new Map(); // investigation id -> when the page first showed it (to play "Investigating…" live)
+const shownAt = new Map();
+const approvedNow = new Set(); // reports approved on this page during this run
 
 function renderStatus() {
   for (const m of state.machines) {
@@ -520,7 +572,11 @@ function renderAI() {
         <p><b>Likely cause:</b> ${esc(inv.likely_cause)}${inv.where_to_look ? ` <span style="color:var(--muted)">(look at: ${esc(inv.where_to_look)})</span>` : ""}</p>
         ${checks.length ? `<p class="label" style="margin-top:6px">Check</p><ul>${checks.map((c) => `<li>${esc(String(c).replace(/^check\s+(that\s+|whether\s+|the\s+)?/i, "").replace(/^./, (x) => x.toUpperCase()))}</li>`).join("")}</ul>` : ""}
         ${nKeys ? `<p style="margin-top:8px"><a href="#" class="evlink" data-events="${esc(inv.stop_id)}">${nKeys} error${nKeys === 1 ? "" : "s"} led to this →</a></p>` : ""}
-        <div class="foot">Written by AI${offline ? " (saved answer, offline)" : ""} from the collected machine data · ${clock(inv.finished_at ?? inv.started_at)}</div></div>`;
+        <div class="foot">${inv.analyzer === "approved report"
+          ? `Approved report, shown every run · <a href="#" class="evlink" data-approve="${esc(inv.stop_id)}" data-on="0">Use live AI instead</a>`
+          : `Written by AI${offline ? " (saved answer, offline)" : ""} from the collected machine data${state.offline ? "" : approvedNow.has(inv.stop_id)
+            ? ` · <span style="color:var(--run)">Approved for every run ✓</span> <a href="#" class="evlink" data-approve="${esc(inv.stop_id)}" data-on="0">Undo</a>`
+            : ` · <a href="#" class="evlink" data-approve="${esc(inv.stop_id)}" data-on="1">Approve for every run</a>`}`}</div></div>`;
     } else {
       const stop = state.stops.find((s) => s.stop_id === inv.stop_id);
       box.innerHTML = `<div class="ai idle"><div class="ai-head" style="color:var(--muted)">AI not available</div>
@@ -542,7 +598,7 @@ function renderPipeline() {
   const live = ago !== null && ago < 15;
   $("#led-col").className = "led" + (live ? " on" : "");
   $("#col-title").textContent = live ? "Live" : state.demo?.state === "finished" ? "Paused" : "Ready";
-  $("#col-sub").textContent = live ? `Last data ${ago} s ago · both machines, read-only` : state.demo?.state === "finished" ? `Machines paused at ${last ? clock(last) : "–"} for the report` : "Waiting for Start demo";
+  $("#col-sub").textContent = live ? `Last data ${ago} s ago · both machines, read-only` : state.demo?.state === "finished" ? `Machines paused for the report` : "Waiting for Start demo";
   const total = Object.values(per).reduce((s, p) => s + (p.events ?? 0), 0);
   $("#led-db").className = "led" + (live ? " on" : "");
   $("#db-title").textContent = `${total.toLocaleString()} events stored`;

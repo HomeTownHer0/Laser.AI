@@ -28,7 +28,8 @@
     "live:clean": "node --experimental-strip-types --no-warnings src/live/clean.ts",
     "demo": "node --experimental-strip-types --no-warnings src/demo/start.ts",
     "demo:stop": "node --experimental-strip-types --no-warnings src/demo/stop.ts",
-    "demo:offline": "node --experimental-strip-types --no-warnings src/demo/start.ts --offline"
+    "demo:offline": "node --experimental-strip-types --no-warnings src/demo/start.ts --offline",
+    "setup:collector-login": "node --experimental-strip-types --no-warnings src/setup-collector-login.ts"
   },
   "keywords": [],
   "author": "",

@@ -9,7 +9,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, openSync, writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
-import { supabaseConfig } from "../supabase.ts";
+import { CA_FILE, supabaseConfig } from "../supabase.ts";
 import { deleteLiveRows } from "../live/cleanup.ts";
 import { analyzerName, findClaudeBinary, investigate } from "../live/investigate.ts";
 
@@ -42,6 +42,17 @@ if (!offline) {
   try {
     const r = await pool!.query("SELECT COUNT(*)::int AS n FROM machines");
     ok(`Cloud database reachable (${r.rows[0].n} machines)`);
+    if (existsSync(CA_FILE)) ok("Database certificate checked (it really is your Supabase)");
+    else warn("Database certificate not checked yet: in Supabase open Database > Settings > SSL configuration, download the certificate, save it as data/supabase-ca.crt");
+    // Hand the certificate to the collector box too (its own login file, never in git).
+    const collectorEnv = join(ROOT, "docker", "collector.env");
+    if (existsSync(collectorEnv)) {
+      const lines = readFileSync(collectorEnv, "utf8").split("\n").filter((l) => l && !l.startsWith("SUPABASE_CA_B64="));
+      if (existsSync(CA_FILE)) lines.push(`SUPABASE_CA_B64=${readFileSync(CA_FILE).toString("base64")}`);
+      writeFileSync(collectorEnv, lines.join("\n") + "\n");
+    } else {
+      warn("The collector box has no login of its own yet: run npm run setup:collector-login");
+    }
   } catch (e) {
     const msg = (e as Error).message;
     if (/password authentication/i.test(msg)) fail("The Supabase password was not accepted.", "Run: npm run setup:supabase  (reset the password in Supabase first if needed)");

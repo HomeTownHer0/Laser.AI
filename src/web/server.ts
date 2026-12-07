@@ -56,6 +56,20 @@ createServer((req, res) => {
         reply(400, { error: (e as Error).message });
       }
     });
+  } else if (req.method === "POST" && (req.url === "/api/report/approve" || req.url === "/api/report/unapprove")) {
+    if (req.headers["x-laser-demo"] !== "1") { res.writeHead(403).end("Forbidden"); return; }
+    let raw = "";
+    req.on("data", (c) => { raw += c; if (raw.length > 2000) req.destroy(); });
+    req.on("end", () => {
+      try {
+        if (!("approveReport" in engine)) throw new Error("Approving reports is not available in offline mode.");
+        const { stop_id } = JSON.parse(raw || "{}");
+        const out = (engine as any).approveReport(String(stop_id), req.url === "/api/report/approve");
+        res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(out));
+      } catch (e) {
+        res.writeHead(400, { "Content-Type": "application/json" }).end(JSON.stringify({ error: (e as Error).message }));
+      }
+    });
   } else if (req.method === "POST" && (req.url === "/api/demo/start" || req.url === "/api/demo/reset")) {
     // Presenter buttons. Only our own page can send these: it adds a header other websites cannot.
     if (req.headers["x-laser-demo"] !== "1") { res.writeHead(403).end("Forbidden"); return; }

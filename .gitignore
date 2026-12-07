@@ -24,3 +24,5 @@ data/*.log
 data/*.pid
 data/ai-cache.json
 data/ai-settings.json
+data/approved-reports.json
+docker/collector.env

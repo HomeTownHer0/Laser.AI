@@ -5,6 +5,7 @@
 import { join } from "node:path";
 import pg from "pg";
 import { openDbReadOnly } from "./db.ts";
+import { sslOptions } from "./supabase.ts";
 
 process.loadEnvFile(join(import.meta.dirname, "..", ".env"));
 const env = process.env;
@@ -23,7 +24,7 @@ const REBUILT: [string, string][] = [["program_runs", "run_id"], ["gas_incidents
 const local = openDbReadOnly();
 const online = new pg.Client({
   host: env.SUPABASE_DB_HOST, port: Number(env.SUPABASE_DB_PORT), user: env.SUPABASE_DB_USER,
-  database: env.SUPABASE_DB_NAME, password: env.SUPABASE_DB_PASSWORD, ssl: { rejectUnauthorized: false },
+  database: env.SUPABASE_DB_NAME, password: env.SUPABASE_DB_PASSWORD, ssl: sslOptions(env.SUPABASE_DB_HOST),
 });
 await online.connect();
 

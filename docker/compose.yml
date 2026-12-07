@@ -5,7 +5,7 @@
 #
 # Safety: the machines and the collector talk on a private network inside the box.
 # No ports are opened to your Wi-Fi or the internet. The collector only connects OUT
-# (to the machines and to Supabase). The Supabase password comes from ../.env (never in git).
+# (to the machines and to Supabase). It logs in to Supabase with its own add-only login from collector.env (never in git).
 name: laser-data
 
 # Container logs are capped (3 files of 5 MB each per container), so they can't fill up the Mac.
@@ -30,7 +30,7 @@ services:
 
   collector:
     build: { context: .., dockerfile: docker/collector.Dockerfile }
-    env_file: ../.env
+    env_file: collector.env   # the collector's own add-only login (npm run setup:collector-login), not the main password
     environment:
       MACHINES: "trulaser=opc.tcp://demo-trulaser:50000,trulaser-center=opc.tcp://demo-center:50000"
     depends_on: [demo-trulaser, demo-center]

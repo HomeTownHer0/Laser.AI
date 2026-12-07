@@ -1,10 +1,18 @@
 // Connection to the online logbook (Supabase Postgres).
 // The password comes from .env on this Mac (made by `npm run setup:supabase`), never from git.
 import { join } from "node:path";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import pg from "pg";
 
 const ENV = join(import.meta.dirname, "..", ".env");
+// Supabase's certificate authority (download from the Supabase dashboard: Database > Settings > SSL configuration).
+export const CA_FILE = join(import.meta.dirname, "..", "data", "supabase-ca.crt");
+
+// Encrypted always. With the CA file present, the server's certificate is also checked (no impostor server).
+export function sslOptions(host?: string): pg.ConnectionConfig["ssl"] {
+  if (existsSync(CA_FILE)) return { ca: readFileSync(CA_FILE, "utf8"), rejectUnauthorized: true, servername: host };
+  return { rejectUnauthorized: false };
+}
 
 export function supabaseConfig(): pg.PoolConfig {
   if (existsSync(ENV)) process.loadEnvFile(ENV);
@@ -13,7 +21,7 @@ export function supabaseConfig(): pg.PoolConfig {
   return {
     host: e.SUPABASE_DB_HOST, port: Number(e.SUPABASE_DB_PORT ?? 5432), user: e.SUPABASE_DB_USER,
     database: e.SUPABASE_DB_NAME ?? "postgres", password: e.SUPABASE_DB_PASSWORD,
-    ssl: { rejectUnauthorized: false }, // encrypted; Supabase's own certificate check is a later hardening step
+    ssl: sslOptions(e.SUPABASE_DB_HOST),
   };
 }
 

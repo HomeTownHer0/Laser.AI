@@ -137,6 +137,26 @@
   ul.ev li.key { border-left: 3px solid var(--accent); padding-left: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
   ul.ev li.key b { font-weight: 700; }
   ul.ev li.key span { color: #ffd38a; }
+  .ai-connect { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 13px; font-weight: 600; color: var(--text);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .ai-connect:hover { border-color: var(--muted); }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  .overlay[hidden], .ai-card [hidden] { display: none !important; }
+  .ai-card { width: min(560px, 100%); }
+  .ai-choices { display: grid; gap: 8px; margin: 10px 0 14px; }
+  .ai-choice { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; background: var(--surface); }
+  .ai-choice input { accent-color: var(--accent); }
+  .ai-choice.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+  .ai-choice b { font-weight: 600; }
+  .ai-choice small { color: var(--muted); margin-left: auto; font-size: 12px; }
+  .fld { display: grid; gap: 6px; margin: 0 0 12px; }
+  .fld span { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .04em; }
+  .fld input { font: inherit; font-size: 15px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .fld input:focus { outline: none; border-color: var(--accent); }
+  .ai-msg { min-height: 20px; font-size: 14px; margin: 4px 0 12px; }
+  .ai-msg.err { color: var(--fault); } .ai-msg.ok { color: var(--run); }
+  .ai-actions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .x { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 999px; width: 36px; height: 36px; font-size: 20px; cursor: pointer; }
   .badge-offline { font-size: 12px; color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); border-radius: 999px; padding: 4px 10px; }
   @media (max-width: 900px) {
     .grid { grid-template-columns: 1fr; }
@@ -149,7 +169,10 @@
 <body>
 <header><div class="wrap">
   <div class="brand"><i></i>Laser Data <span style="color:var(--muted);font-weight:500">· Live</span></div>
-  <span class="pill">Read-only to the machines</span>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="pill">Read-only to the machines</span>
+    <button class="ai-connect" id="ai-connect" title="Choose which AI writes the reports"><span class="led" id="ai-led"></span><span id="ai-connect-text">Connect your AI</span></button>
+  </div>
 </div></header>
 
 <main class="wrap">
@@ -175,6 +198,23 @@
 
   <section class="grid" id="grid"></section>
 </main>
+<div id="ai-panel" class="overlay" hidden><div class="ev-card ai-card" role="dialog" aria-modal="true" aria-labelledby="ai-title">
+  <div class="ev-head"><h3 id="ai-title">Connect your AI</h3><button class="x" id="ai-close" aria-label="Close">×</button></div>
+  <p class="ev-note">Choose the AI that writes the stop reports. With your own key, reports run on your own account. The key stays on this computer and is never shown again in full.</p>
+  <div id="ai-choices" class="ai-choices"></div>
+  <div id="ai-fields">
+    <label class="fld" id="fld-key"><span>API key</span><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label>
+    <p class="ev-note" id="ai-help"></p>
+    <label class="fld" id="fld-base"><span>AI web address</span><input id="ai-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1"></label>
+    <label class="fld"><span>Model</span><input id="ai-model" type="text" autocomplete="off" spellcheck="false"></label>
+  </div>
+  <p id="ai-msg" class="ai-msg"></p>
+  <div class="ai-actions">
+    <button class="btn ghost" id="ai-default">Use my Claude login</button>
+    <button class="btn primary" id="ai-save">Connect</button>
+  </div>
+</div></div>
+
 <div id="ev-panel" hidden><div class="ev-card" role="dialog" aria-modal="true" aria-labelledby="ev-title">
   <div class="ev-head"><h3 id="ev-title"></h3><button id="ev-close" aria-label="Close">×</button></div>
   <div id="ev-body"></div>
@@ -353,7 +393,62 @@ document.addEventListener("click", (e) => {
   if (a) { e.preventDefault(); openEvents(a.dataset.events); }
   else if (e.target.id === "ev-panel" || e.target.closest("#ev-close")) closeEvents();
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeEvents(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeEvents(); $("#ai-panel").hidden = true; } });
+
+// ---------- Connect your AI ----------
+let aiStatus = null, aiPick = "claude-login";
+async function loadAi() {
+  aiStatus = await fetch("/api/ai").then((r) => r.json()).catch(() => null);
+  if (!aiStatus) return;
+  const connected = aiStatus.provider !== "claude-login";
+  $("#ai-led").className = "led on";
+  $("#ai-connect-text").textContent = connected
+    ? `AI: ${aiStatus.label.replace(/ \(.*\)$/, "")} · key …${aiStatus.keyEnd}`
+    : "Connect your AI";
+}
+function drawAiPanel() {
+  const p = aiStatus.providers.find((x) => x.id === aiPick);
+  $("#ai-choices").innerHTML = aiStatus.providers.map((x) => `
+    <label class="ai-choice ${x.id === aiPick ? "on" : ""}"><input type="radio" name="ai" value="${x.id}" ${x.id === aiPick ? "checked" : ""}>
+      <b>${esc(x.label)}</b>${x.id === aiStatus.provider ? `<small>connected${aiStatus.keyEnd ? ` · …${esc(aiStatus.keyEnd)}` : ""}</small>` : ""}</label>`).join("");
+  $("#ai-fields").hidden = !p.needsKey;
+  $("#fld-base").hidden = aiPick !== "compatible";
+  $("#ai-help").textContent = p.keyHelp ? `Get a key at ${p.keyHelp}.` : "";
+  if (!$("#ai-model").dataset.touched) $("#ai-model").value = aiPick === aiStatus.provider && aiStatus.model ? aiStatus.model : p.defaultModel;
+  $("#ai-save").textContent = p.needsKey ? "Connect" : "Use this";
+  $("#ai-default").hidden = aiStatus.provider === "claude-login";
+}
+$("#ai-connect").addEventListener("click", async () => {
+  await loadAi();
+  aiPick = aiStatus.provider; $("#ai-key").value = ""; $("#ai-base").value = aiStatus.baseUrl ?? ""; delete $("#ai-model").dataset.touched;
+  $("#ai-msg").textContent = ""; drawAiPanel(); $("#ai-panel").hidden = false;
+});
+$("#ai-choices").addEventListener("change", (e) => { aiPick = e.target.value; delete $("#ai-model").dataset.touched; $("#ai-msg").textContent = ""; drawAiPanel(); });
+$("#ai-model").addEventListener("input", () => { $("#ai-model").dataset.touched = "1"; });
+$("#ai-close").addEventListener("click", () => { $("#ai-panel").hidden = true; });
+$("#ai-panel").addEventListener("click", (e) => { if (e.target.id === "ai-panel") $("#ai-panel").hidden = true; });
+async function sendAi(url, body) {
+  const msg = $("#ai-msg");
+  msg.className = "ai-msg"; msg.textContent = body?.provider && body.provider !== "claude-login" ? "Testing your key…" : "Saving…";
+  $("#ai-save").disabled = $("#ai-default").disabled = true;
+  try {
+    const r = await fetch(url, { method: "POST", headers: { "X-Laser-Demo": "1", "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || "Could not connect.");
+    $("#ai-key").value = "";
+    await loadAi(); drawAiPanel();
+    msg.className = "ai-msg ok";
+    msg.textContent = d.provider === "claude-login" ? "Reports will use your Claude login on this Mac." : `Connected. Reports now run on ${d.label}.`;
+  } catch (e) {
+    msg.className = "ai-msg err"; msg.textContent = e.message;
+  } finally {
+    $("#ai-save").disabled = $("#ai-default").disabled = false;
+  }
+}
+$("#ai-save").addEventListener("click", () => sendAi("/api/ai/connect",
+  { provider: aiPick, key: $("#ai-key").value, model: $("#ai-model").value, baseUrl: $("#ai-base").value }));
+$("#ai-default").addEventListener("click", () => sendAi("/api/ai/disconnect"));
+loadAi();
 
 function aiClock(t) {
   // The AI already uses this Mac's local clock (hh:mm:ss.ss); show it like the feed (hh:mm:ss).

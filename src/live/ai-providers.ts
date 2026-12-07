@@ -1,0 +1,106 @@
+// "Connect your AI": a shop can run the stop reports on its own AI account.
+//
+//   claude-login  (default) Claude Code on this Mac with the signed-in Claude subscription. No key.
+//   anthropic     Claude API with the shop's own key
+//   openai        ChatGPT / OpenAI API with the shop's own key
+//   gemini        Google Gemini API with the shop's own key
+//   compatible    any other AI that speaks the OpenAI format (needs its web address)
+//
+// The key is kept ONLY on this Mac, in data/ai-settings.json (readable by this Mac user only, never in git).
+// The page only ever gets the provider name, the model and the last 4 characters of the key.
+import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+export type Provider = "claude-login" | "anthropic" | "openai" | "gemini" | "compatible";
+export interface AiSettings { provider: Provider; key?: string; model?: string; baseUrl?: string; connectedAt?: string }
+
+const FILE = join(import.meta.dirname, "..", "..", "data", "ai-settings.json");
+
+export const PROVIDERS: Record<Provider, { label: string; needsKey: boolean; defaultModel?: string; keyHelp?: string }> = {
+  "claude-login": { label: "Claude (your Claude login on this Mac)", needsKey: false },
+  anthropic: { label: "Claude API", needsKey: true, defaultModel: "claude-sonnet-5-5", keyHelp: "console.anthropic.com → API keys" },
+  openai: { label: "ChatGPT (OpenAI API)", needsKey: true, defaultModel: "gpt-6.2-sol", keyHelp: "platform.openai.com → API keys" },
+  gemini: { label: "Google Gemini", needsKey: true, defaultModel: "gemini-3.6-flash", keyHelp: "aistudio.google.com → Get API key" },
+  compatible: { label: "Other AI (OpenAI-compatible)", needsKey: true, keyHelp: "the AI provider's dashboard" },
+};
+
+export function loadAiSettings(): AiSettings {
+  try { if (existsSync(FILE)) return JSON.parse(readFileSync(FILE, "utf8")); } catch { /* fall back */ }
+  return { provider: "claude-login" };
+}
+
+export function saveAiSettings(s: AiSettings) {
+  if (s.provider === "claude-login") { rmSync(FILE, { force: true }); return; }
+  writeFileSync(FILE, JSON.stringify({ ...s, connectedAt: new Date().toISOString() }, null, 2));
+  chmodSync(FILE, 0o600);
+}
+
+// What the page may see: never the key itself.
+export function publicAiStatus() {
+  const s = loadAiSettings();
+  return {
+    provider: s.provider,
+    label: PROVIDERS[s.provider]?.label ?? s.provider,
+    model: s.model ?? PROVIDERS[s.provider]?.defaultModel ?? null,
+    keyEnd: s.key ? s.key.slice(-4) : null,
+    baseUrl: s.provider === "compatible" ? s.baseUrl ?? null : null,
+    connectedAt: s.connectedAt ?? null,
+    providers: Object.entries(PROVIDERS).map(([id, p]) => ({ id, label: p.label, needsKey: p.needsKey, defaultModel: p.defaultModel ?? "", keyHelp: p.keyHelp ?? "" })),
+  };
+}
+
+// Send one prompt to a key-based provider and return its text answer.
+export async function askProvider(s: AiSettings, prompt: string, timeoutMs: number): Promise<string> {
+  const model = s.model || PROVIDERS[s.provider]?.defaultModel;
+  const signal = AbortSignal.timeout(timeoutMs);
+  const fail = (who: string, res: Response, body: any) => {
+    const msg = body?.error?.message ?? body?.error ?? res.statusText;
+    if (res.status === 401 || res.status === 403) return new Error(`${who} did not accept the key.`);
+    return new Error(`${who}: ${typeof msg === "string" ? msg : res.status}`);
+  };
+  if (!s.key) throw new Error("No key connected.");
+  if (!model) throw new Error("No model chosen.");
+
+  if (s.provider === "anthropic") {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", signal,
+      headers: { "x-api-key": s.key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model, max_tokens: 1200, messages: [{ role: "user", content: prompt }] }),
+    });
+    const body: any = await res.json().catch(() => ({}));
+    if (!res.ok) throw fail("Claude API", res, body);
+    return (body.content ?? []).map((c: any) => c.text ?? "").join("");
+  }
+
+  if (s.provider === "openai" || s.provider === "compatible") {
+    const base = s.provider === "openai" ? "https://api.openai.com/v1" : String(s.baseUrl ?? "").replace(/\/+$/, "");
+    if (!/^https?:\/\//.test(base)) throw new Error("Enter the AI's web address (for example https://api.example.com/v1).");
+    const res = await fetch(`${base}/chat/completions`, {
+      method: "POST", signal,
+      headers: { authorization: `Bearer ${s.key}`, "content-type": "application/json" },
+      body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
+    });
+    const body: any = await res.json().catch(() => ({}));
+    if (!res.ok) throw fail(s.provider === "openai" ? "OpenAI" : "The AI", res, body);
+    return String(body.choices?.[0]?.message?.content ?? "");
+  }
+
+  if (s.provider === "gemini") {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: "POST", signal,
+      headers: { "x-goog-api-key": s.key, "content-type": "application/json" },
+      body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] }),
+    });
+    const body: any = await res.json().catch(() => ({}));
+    if (!res.ok) throw fail("Gemini", res, body);
+    return (body.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? "").join("");
+  }
+
+  throw new Error(`Unknown AI: ${s.provider}`);
+}
+
+// Check a key works before saving it: one tiny question.
+export async function testConnection(s: AiSettings): Promise<void> {
+  const text = await askProvider(s, "Reply with the single word OK.", 30_000);
+  if (!text.trim()) throw new Error("The AI answered with nothing.");
+}

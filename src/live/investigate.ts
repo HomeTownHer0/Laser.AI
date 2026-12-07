@@ -8,6 +8,7 @@
 // Safety: the AI gets only text (the events around the stop). It has NO tools: it cannot run
 // commands, read files, browse, or write anything. Our server stores its answer.
 import { spawn } from "node:child_process";
+import { askProvider, loadAiSettings } from "./ai-providers.ts";
 import { readdirSync, existsSync, mkdtempSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
@@ -32,6 +33,8 @@ export function localClock(iso: string): string {
 }
 
 export function analyzerName(): string {
+  const connected = loadAiSettings();
+  if (connected.provider !== "claude-login") return `${connected.provider}:${connected.model ?? ""}`;
   return (process.env.AI_ANALYZER ?? "claude-code").trim();
 }
 
@@ -145,6 +148,9 @@ async function runAnthropicApi(prompt: string, timeoutMs: number): Promise<Inves
 
 export async function investigate(machineName: string, contextLines: string[], timeoutMs = 120_000, stopClock?: string): Promise<Investigation> {
   const prompt = buildPrompt(machineName, contextLines, stopClock);
+  // A shop's own connected AI ("Connect your AI" on the page) comes first.
+  const connected = loadAiSettings();
+  if (connected.provider !== "claude-login") return parseAnswer(await askProvider(connected, prompt, timeoutMs));
   switch (analyzerName()) {
     case "anthropic-api": return runAnthropicApi(prompt, timeoutMs);
     case "off": throw new Error("AI is switched off (AI_ANALYZER=off).");

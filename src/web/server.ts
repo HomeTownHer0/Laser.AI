@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { supabasePool } from "../supabase.ts";
 import { LiveEngine } from "../live/engine.ts";
 import { OfflineEngine } from "../live/offline-engine.ts";
+import { publicAiStatus, saveAiSettings, testConnection, type AiSettings } from "../live/ai-providers.ts";
 
 const PORT = 4321;
 const PAGE = join(import.meta.dirname, "..", "..", "web", "index.html");
@@ -31,6 +32,30 @@ createServer((req, res) => {
     const unsubscribe = engine.subscribe((event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
     const ping = setInterval(() => res.write(": ping\n\n"), 15000);
     req.on("close", () => { unsubscribe(); clearInterval(ping); });
+  } else if (req.url === "/api/ai" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(publicAiStatus()));
+  } else if (req.method === "POST" && (req.url === "/api/ai/connect" || req.url === "/api/ai/disconnect")) {
+    // "Connect your AI". Only our own page can send this (custom header), and only from this Mac.
+    if (req.headers["x-laser-demo"] !== "1") { res.writeHead(403).end("Forbidden"); return; }
+    let raw = "";
+    req.on("data", (c) => { raw += c; if (raw.length > 10_000) req.destroy(); });
+    req.on("end", async () => {
+      const reply = (code: number, body: unknown) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
+      try {
+        if (req.url === "/api/ai/disconnect") { saveAiSettings({ provider: "claude-login" }); return reply(200, publicAiStatus()); }
+        const b = JSON.parse(raw || "{}");
+        const s: AiSettings = { provider: b.provider, key: String(b.key ?? "").trim(), model: String(b.model ?? "").trim() || undefined,
+          baseUrl: String(b.baseUrl ?? "").trim() || undefined };
+        if (s.provider === "claude-login") { saveAiSettings(s); return reply(200, publicAiStatus()); }
+        if (!s.key) return reply(400, { error: "Paste your key first." });
+        await testConnection(s); // only save a key that works
+        saveAiSettings(s);
+        reply(200, publicAiStatus());
+      } catch (e) {
+        reply(400, { error: (e as Error).message });
+      }
+    });
   } else if (req.method === "POST" && (req.url === "/api/demo/start" || req.url === "/api/demo/reset")) {
     // Presenter buttons. Only our own page can send these: it adds a header other websites cannot.
     if (req.headers["x-laser-demo"] !== "1") { res.writeHead(403).end("Forbidden"); return; }

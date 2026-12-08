@@ -35,6 +35,8 @@ const pool = new pg.Pool({
     : { rejectUnauthorized: false },
 });
 
+pool.on("error", (e) => console.error(`database connection dropped (will reconnect): ${e.message}`));
+
 // ---------- buffer: rows wait here until they are safely online ----------
 type Reading = [string, string, string, string, number | null, string | null, string];
 type Alarm = [string, string, string, string, string | null, string, number | null, number, string | null, string | null, string];

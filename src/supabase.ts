@@ -26,5 +26,9 @@ export function supabaseConfig(): pg.PoolConfig {
 }
 
 export function supabasePool(): pg.Pool {
-  return new pg.Pool({ ...supabaseConfig(), max: 3 });
+  const pool = new pg.Pool({ ...supabaseConfig(), max: 3 });
+  // If the database drops an idle connection (network blip, database restart), log it and carry on:
+  // the pool opens a fresh connection next time instead of the whole page server stopping.
+  pool.on("error", (e) => console.error(`database connection dropped (will reconnect): ${e.message}`));
+  return pool;
 }

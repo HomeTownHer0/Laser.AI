@@ -162,7 +162,43 @@
   .ai-actions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
   .x { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 999px; width: 36px; height: 36px; font-size: 20px; cursor: pointer; }
   .badge-offline { font-size: 12px; color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); border-radius: 999px; padding: 4px 10px; }
+
+  /* ---------- Modern look (ideas from big product sites, our own colours) ---------- */
+  h1 { font-weight: 700; }
+  .h1-light { display: block; font-weight: 300; color: var(--muted); letter-spacing: -.02em; font-size: .62em; margin-top: 10px; }
+  .hero { padding: 56px 0 30px; }
+  .lede { margin-top: 14px; }
+  .btn { padding: 8px 8px 8px 24px; gap: 14px; font-size: 17px; }
+  .btn-ico { width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+  .btn.primary .btn-ico { background: var(--bg); color: var(--text); }
+  .btn.ghost .btn-ico { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
+  .btn-ico svg { width: 16px; height: 16px; }
+  .btn:not([disabled]):hover .btn-ico { transform: translateX(2px); transition: transform .2s; }
+  .mini-ico { display: inline-block; font-size: .9em; margin-left: 2px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 6px 0 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stat { position: relative; padding: 22px 22px 20px 26px; border-left: 1px solid var(--line); display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: baseline; }
+  .stat:first-child { border-left: 0; }
+  .stat::before { content: ""; position: absolute; left: -1px; top: 22px; bottom: 22px; width: 2px; background: var(--accent); opacity: .85; }
+  .stat:first-child::before { left: 0; }
+  .stat svg { width: 18px; height: 18px; color: var(--muted); align-self: center; grid-row: 1; }
+  .stat b { grid-column: 1 / -1; font-size: clamp(30px, 3.4vw, 44px); font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.05; margin-top: 6px; }
+  .stat span { grid-column: 2; grid-row: 1; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+  .stat small { grid-column: 1 / -1; font-size: 12px; color: var(--faint); margin-top: 4px; }
+
+  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 24px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: var(--surface); }
+  .chip b { color: var(--text); font-weight: 600; }
+  .flow-arrow { color: var(--faint); }
+
+  .machine { border-radius: 22px; padding: 26px; }
+  .ai { border-radius: 16px; }
+  .status { border-radius: 16px; }
+
   @media (max-width: 900px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat:nth-child(3) { border-left: 0; }
+    .stat:nth-child(3)::before { left: 0; }
     .grid { grid-template-columns: 1fr; }
     .pipeline { grid-template-columns: 1fr; }
     .arrow { display: none; }
@@ -183,8 +219,8 @@
   <section class="hero">
     <div>
       <p class="eyebrow">Live downtime diagnosis</p>
-      <h1>Why did the machine stop?</h1>
-      <p class="lede">Machine data streams in from the collector, lands in the cloud database, and the moment a machine stops on a fault, the AI investigates.</p>
+      <h1>Why did the machine stop?<span class="h1-light">Live answers, in plain words.</span></h1>
+      <p class="lede">Data streams from the machines to the cloud. When one stops on a fault, the AI explains why.</p>
     </div>
     <div class="controls">
       <button class="btn primary" id="demo-btn" disabled>Connecting…</button>
@@ -192,12 +228,21 @@
     </div>
   </section>
 
-  <section class="pipeline">
-    <div class="node"><small>1 · Collector</small><b><span class="led" id="led-col"></span><span id="col-title" style="color:var(--text);font-size:15px">Connecting…</span></b><span id="col-sub">Listening to both machines, read-only</span></div>
-    <div class="arrow">→</div>
-    <div class="node"><small>2 · Cloud database</small><b><span class="led" id="led-db"></span><span id="db-title" style="color:var(--text);font-size:15px">–</span></b><span id="db-sub">Every event stored</span></div>
-    <div class="arrow">→</div>
-    <div class="node"><small>3 · AI</small><b><span class="led" id="led-ai"></span><span id="ai-title" style="color:var(--text);font-size:15px">Watching</span></b><span id="ai-sub">Investigates when a machine faults</span></div>
+  <section class="stats" aria-label="Live numbers">
+    <div class="stat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 14l4-5 4 3 6-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <b id="st-events">0</b><span>Events collected</span><small id="st-events-sub">Waiting for Start demo</small></div>
+    <div class="stat"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 15v2M14 15v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <b id="st-machines">0</b><span>Machines watched</span><small>Read-only</small></div>
+    <div class="stat"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 7h6v6H7z" fill="currentColor"/></svg>
+      <b id="st-stops">0</b><span>Stops found</span><small id="st-stops-sub">None yet</small></div>
+    <div class="stat"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 5.5V10l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <b id="st-down">0 s</b><span>Time down</span><small>Machine time</small></div>
+  </section>
+
+  <section class="flow" aria-label="How the data flows">
+    <span class="chip"><span class="led" id="led-col"></span>Collector <b id="col-title">Ready</b></span><span class="flow-arrow">→</span>
+    <span class="chip"><span class="led" id="led-db"></span><span id="db-label">Cloud database</span> <b id="db-title">Ready</b></span><span class="flow-arrow">→</span>
+    <span class="chip"><span class="led" id="led-ai"></span>AI <b id="ai-title">Watching</b></span>
   </section>
 
   <section class="grid" id="grid"></section>
@@ -246,15 +291,16 @@ es.addEventListener("hello", (e) => { if (typeof pending !== "undefined") pendin
 es.addEventListener("demo", (e) => { state.demo = JSON.parse(e.data); if (state.demo.runStart) state.runStart = state.demo.runStart; if (state.demo.speed) state.speed = state.demo.speed; renderDemo(); renderPipeline(); renderStatus(); renderAI(); });
 
 // Presenter control: Start replays both machines once; the run stops by itself when the AI reports are in.
-const PLAY = '<svg viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>';
+const ARROW = '<span class="btn-ico"><svg viewBox="0 0 16 16"><path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+const AGAIN = '<span class="btn-ico"><svg viewBox="0 0 16 16"><path d="M12.5 6A5 5 0 1 0 13 9.5M12.5 2.5V6H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 function renderDemo() {
   const d = state.demo ?? { state: "ready" };
   const btn = $("#demo-btn"), note = $("#demo-note");
   btn.disabled = d.state === "starting" || d.state === "resetting";
-  if (d.state === "ready") { btn.className = "btn primary"; btn.innerHTML = PLAY + "Start demo"; note.textContent = d.message || "Both machines start from the beginning."; }
+  if (d.state === "ready") { btn.className = "btn primary"; btn.innerHTML = "Start demo" + ARROW; note.textContent = d.message || "Both machines start from the beginning."; }
   if (d.state === "starting") { btn.className = "btn primary"; btn.innerHTML = "Starting…"; note.textContent = "Starting the machines…"; }
-  if (d.state === "running") { btn.className = "btn ghost"; btn.innerHTML = "Reset"; note.textContent = "Running. Stops by itself when the AI reports are in."; }
-  if (d.state === "finished") { btn.className = "btn primary"; btn.innerHTML = "Reset"; note.textContent = d.message || "Reports are in. Machines paused. Press Reset to run again."; }
+  if (d.state === "running") { btn.className = "btn ghost"; btn.innerHTML = "Reset" + AGAIN; note.textContent = "Running. Stops by itself when the AI reports are in."; }
+  if (d.state === "finished") { btn.className = "btn primary"; btn.innerHTML = "Reset" + AGAIN; note.textContent = d.message || "Reports are in. Machines paused. Press Reset to run again."; }
   if (d.state === "resetting") { btn.className = "btn ghost"; btn.innerHTML = "Resetting…"; note.textContent = ""; }
 }
 $("#demo-btn").addEventListener("click", async () => {
@@ -554,7 +600,7 @@ function renderAI() {
     const box = $("[data-ai]", el(m));
     const cur = currentFault(m);
     const inv = cur ? state.investigations.find((i) => i.stop_id === cur.stop_id) : null;
-    if (!cur) { box.innerHTML = `<div class="ai idle"><div class="ai-head">AI</div><p>Watching. Ready to investigate if the machine faults.</p></div>`; continue; }
+    if (!cur) { box.innerHTML = `<div class="ai idle"><div class="ai-head">Report</div><p>If this machine stops on a fault, the report appears here.</p></div>`; continue; }
     // A reused answer (same fault as last loop) still plays "Investigating…" for a moment, so each loop looks live.
     if (inv && !shownAt.has(inv.stop_id)) shownAt.set(inv.stop_id, Date.now());
     const replaying = inv && inv.status === "done" && Date.now() - shownAt.get(inv.stop_id) < 2500;
@@ -571,7 +617,7 @@ function renderAI() {
         ${chain.length ? `<ol class="chain">${chain.map((c) => `<li><time>${aiClock(c.time)}</time>${esc(c.event)}</li>`).join("")}</ol>` : `<p>${esc(inv.what_happened)}</p>`}
         <p><b>Likely cause:</b> ${esc(inv.likely_cause)}${inv.where_to_look ? ` <span style="color:var(--muted)">(look at: ${esc(inv.where_to_look)})</span>` : ""}</p>
         ${checks.length ? `<p class="label" style="margin-top:6px">Check</p><ul>${checks.map((c) => `<li>${esc(String(c).replace(/^check\s+(that\s+|whether\s+|the\s+)?/i, "").replace(/^./, (x) => x.toUpperCase()))}</li>`).join("")}</ul>` : ""}
-        ${nKeys ? `<p style="margin-top:8px"><a href="#" class="evlink" data-events="${esc(inv.stop_id)}">${nKeys} error${nKeys === 1 ? "" : "s"} led to this →</a></p>` : ""}
+        ${nKeys ? `<p style="margin-top:8px"><a href="#" class="evlink" data-events="${esc(inv.stop_id)}">${nKeys} error${nKeys === 1 ? "" : "s"} led to this <span class="mini-ico">➜</span></a></p>` : ""}
         <div class="foot">${inv.analyzer === "approved report"
           ? `Approved report, shown every run · <a href="#" class="evlink" data-approve="${esc(inv.stop_id)}" data-on="0">Use live AI instead</a>`
           : `Written by AI${offline ? " (saved answer, offline)" : ""} from the collected machine data${state.offline ? "" : approvedNow.has(inv.stop_id)
@@ -587,27 +633,48 @@ function renderAI() {
 }
 
 function renderPipeline() {
-  if (state.offline) {
-    $("#led-db").className = "led on";
-    document.querySelector(".pipeline .node:nth-child(3) small").textContent = "2 · Local copy (offline backup)";
-  }
+  if (state.offline) $("#db-label").textContent = "Local copy (offline backup)";
   const per = state.pipeline.per_machine ?? {};
   const lasts = [...Object.values(per).map((p) => p.last), state.feed.at(-1)?.t].filter(Boolean).sort();
   const last = lasts.at(-1);
   const ago = last ? Math.max(0, Math.round((Date.now() - Date.parse(last)) / 1000)) : null;
-  const live = ago !== null && ago < 15;
+  const running = state.demo?.state === "running" || state.demo?.state === "starting";
+  const live = ago !== null && ago < 15 && running;
+  const finished = state.demo?.state === "finished";
   $("#led-col").className = "led" + (live ? " on" : "");
-  $("#col-title").textContent = live ? "Live" : state.demo?.state === "finished" ? "Paused" : "Ready";
-  $("#col-sub").textContent = live ? `Last data ${ago} s ago · both machines, read-only` : state.demo?.state === "finished" ? `Machines paused for the report` : "Waiting for Start demo";
+  $("#col-title").textContent = live ? "live" : finished ? "paused" : "ready";
   const total = Object.values(per).reduce((s, p) => s + (p.events ?? 0), 0);
-  $("#led-db").className = "led" + (live ? " on" : "");
-  $("#db-title").textContent = `${total.toLocaleString()} events stored`;
-  $("#db-sub").textContent = state.machines.map((m) => `${m.name} ${(per[m.machine_id]?.events ?? 0).toLocaleString()}`).join(" · ");
+  $("#led-db").className = "led" + (total ? " on" : "");
+  $("#db-title").textContent = total ? "storing" : "ready";
   const busy = state.investigations.some((i) => i.status === "investigating");
-  const done = state.investigations.filter((i) => i.status === "done").length;
-  $("#led-ai").className = "led" + (busy ? " busy" : live ? " on" : "");
-  $("#ai-title").textContent = busy ? "Investigating…" : "Watching";
-  $("#ai-sub").textContent = busy ? "Reading the minute before the stop" : done ? `${done} investigation${done > 1 ? "s" : ""} in the last 10 min` : "Investigates when a machine faults";
+  $("#led-ai").className = "led" + (busy ? " busy" : running ? " on" : "");
+  $("#ai-title").textContent = busy ? "investigating…" : "watching";
+
+  // Big live counters
+  countTo($("#st-events"), state.demo?.state === "ready" ? 0 : total, (n) => n.toLocaleString());
+  $("#st-events-sub").textContent = live ? `Live · last data ${ago} s ago` : finished ? "Paused for the report" : running ? "Starting…" : "Waiting for Start demo";
+  countTo($("#st-machines"), state.machines.length, (n) => String(n));
+  const stops = state.stops.filter((x) => x.kind !== "short pause");
+  const faults = stops.filter((x) => x.kind === "fault").length;
+  countTo($("#st-stops"), stops.length, (n) => String(n));
+  $("#st-stops-sub").textContent = stops.length ? `${faults} fault${faults === 1 ? "" : "s"} · ${stops.length - faults} operator` : "None yet";
+  const down = stops.reduce((sum, x) => sum + (Number(x.down_seconds) || 0), 0);
+  countTo($("#st-down"), Math.round(down), fmtDuration);
+}
+const fmtDuration = (sec) => sec >= 60 ? `${Math.floor(sec / 60)} min ${sec % 60} s` : `${sec} s`;
+// Numbers glide to their new value instead of jumping.
+function countTo(el, target, format) {
+  const from = Number(el.dataset.n ?? 0);
+  if (from === target) { el.textContent = format(target); return; }
+  el.dataset.n = target;
+  const t0 = performance.now(), dur = 600;
+  cancelAnimationFrame(Number(el.dataset.raf));
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = format(Math.round(from + (target - from) * e));
+    if (k < 1) el.dataset.raf = requestAnimationFrame(step);
+  };
+  el.dataset.raf = requestAnimationFrame(step);
 }
 </script>
 </body>

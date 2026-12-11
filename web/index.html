@@ -6,151 +6,189 @@
 <title>Laser Data · Live</title>
 <style>
   :root {
-    --bg: #0a0b0d; --surface: #121418; --surface-2: #171a1f; --line: #23272e;
-    --text: #f3f5f8; --muted: #8b93a1; --faint: #5b6370;
-    --accent: #ffb224; --fault: #ff5a4e; --warn: #ffb224; --run: #3ccf8e; --info: #7aa7ff; --idle: #2a2f37;
-    --radius: 18px;
+    --bg: #0b0d10; --side: #0f1216; --panel: #14181d; --panel2: #1a1f25; --line: #232a31;
+    --text: #f2f5f8; --muted: #8a94a0; --faint: #5c6570;
+    --accent: #ffb224; --fault: #ff5a4e; --warn: #ffb224; --run: #3ccf8e; --info: #6aa4ff; --idle: #2a2f37;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); }
-  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; line-height: 1.45; }
-  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
-  header { border-bottom: 1px solid var(--line); }
-  header .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; }
-  .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); }
-  .pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+  body { font: 16px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
+    display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+  button { font: inherit; }
 
-  .hero { padding: 44px 0 24px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
-  .controls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-  .btn { appearance: none; border: 0; cursor: pointer; font: inherit; font-weight: 600; font-size: 16px; border-radius: 999px;
-    padding: 14px 26px; display: inline-flex; align-items: center; gap: 10px; transition: opacity .2s; }
-  .btn.primary { background: var(--text); color: var(--bg); }
-  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
-  .btn[disabled] { opacity: .45; cursor: default; }
-  .btn svg { width: 14px; height: 14px; }
-  .demo-note { color: var(--muted); font-size: 13px; text-align: right; max-width: 280px; }
-  .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
-  h1 { font-size: clamp(32px, 5vw, 56px); line-height: 1.04; letter-spacing: -.03em; margin: 0 0 10px; }
-  .lede { color: var(--muted); font-size: 17px; margin: 0; max-width: 680px; }
+  /* ---------- Side menu ---------- */
+  aside { background: var(--side); border-right: 1px solid var(--line); padding: 16px 12px; position: sticky; top: 0; height: 100vh; overflow: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; padding: 6px 10px 20px; }
+  .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .sec { margin-bottom: 4px; }
+  .grp { display: flex; align-items: center; gap: 8px; width: 100%; background: none; border: 0; font-size: 11px; font-weight: 600; color: var(--faint);
+    letter-spacing: .08em; text-transform: uppercase; padding: 10px; border-radius: 10px; cursor: pointer; text-align: left; transition: color .15s, background .15s; }
+  .grp:hover { color: var(--text); background: var(--panel); }
+  .grp .chev { margin-left: auto; font-style: normal; font-size: 15px; line-height: 1; transition: transform .2s; }
+  .sec.open .chev { transform: rotate(90deg); }
+  .grp .mini { font-size: 10px; letter-spacing: 0; color: var(--muted); background: var(--panel2); border-radius: 999px; padding: 0 6px; }
+  .sub { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s ease; }
+  .sub > div { overflow: hidden; }
+  .sec.open .sub { grid-template-rows: 1fr; }
+  .nav { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 10px; color: var(--muted); font-weight: 500;
+    cursor: pointer; background: none; border: 0; text-align: left; transition: background .15s, color .15s; }
+  .nav:hover { background: var(--panel); color: var(--text); }
+  .nav.on { background: var(--panel2); color: var(--text); }
+  .nav .d { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--faint)); flex: none; }
+  .nav.on .d { background: var(--c, var(--accent)); }
+  .nav .badge { margin-left: auto; font-size: 11px; color: var(--fault); background: color-mix(in srgb, var(--fault) 14%, transparent); border-radius: 999px; padding: 1px 7px; }
+  .nav .badge:empty { display: none; }
 
-  /* Pipeline strip */
-  .pipeline { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: stretch; gap: 10px; margin: 8px 0 22px; }
-  .node { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-width: 0; }
-  .node small { display: block; color: var(--faint); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }
-  .node b { display: flex; align-items: center; gap: 8px; font-size: 15px; }
-  .node span { color: var(--muted); font-size: 12px; }
-  .arrow { align-self: center; color: var(--faint); font-size: 18px; }
+  /* ---------- Top bar ---------- */
+  main { min-width: 0; display: flex; flex-direction: column; }
+  .top { display: flex; align-items: center; gap: 10px; padding: 0 24px; height: 60px; border-bottom: 1px solid var(--line); position: sticky; top: 0;
+    background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); z-index: 5; }
+  .title { font-weight: 700; font-size: 17px; letter-spacing: -.01em; white-space: nowrap; }
+  .title span { color: var(--muted); font-weight: 400; }
+  .flow { display: flex; align-items: center; gap: 6px; margin-left: 18px; }
+  .chip { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+  .chip b { color: var(--text); font-weight: 600; }
+  .flow-arrow { color: var(--faint); font-size: 12px; }
+  .spacer { flex: 1; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .ai-pill { border-radius: 999px; padding: 6px 14px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all .2s;
+    background: none; border: 1px solid var(--accent); color: var(--accent); }
+  .ai-pill:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .ai-pill.on { background: var(--accent); color: #111; }
+  .ai-pill.on:hover { filter: brightness(1.06); }
   .led { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
   .led.on { background: var(--run); animation: pulse 1.6s infinite; --c: var(--run); }
   .led.busy { background: var(--accent); animation: pulse 1s infinite; --c: var(--accent); }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); } 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-bottom: 24px; }
-  .machine { background: linear-gradient(180deg, var(--surface-2), var(--surface)); border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-  .m-name { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin: 0; }
-  .m-role { color: var(--muted); font-size: 13px; margin: 2px 0 0; }
+  /* ---------- Body ---------- */
+  .body { display: grid; grid-template-columns: minmax(0, 620px) 340px; gap: 20px; justify-content: center; align-items: start; padding: 26px 24px 40px; }
+  .body.wide { grid-template-columns: minmax(0, 1040px) 340px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 14px; min-width: 0; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tab { padding: 8px 15px; border-radius: 10px; color: var(--muted); font-weight: 600; font-size: 15px; cursor: pointer; border: 0; background: none; transition: background .15s, color .15s; }
+  .tab:hover { color: var(--text); }
+  .tab.on { background: var(--panel2); color: var(--text); }
+  .views { display: grid; gap: 12px; }
+  .views.both { grid-template-columns: 1fr 1fr; }
+  .mview { min-width: 0; animation: fade .25s ease both; }
+  .mview[hidden] { display: none; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .mname { font-size: 13px; font-weight: 700; color: var(--muted); padding: 0 4px 6px; display: none; }
+  .both .mname { display: block; }
+  .box { background: var(--panel2); border-radius: 16px; padding: 16px 18px; margin-bottom: 8px; }
+  .lbl { font-size: 12px; color: var(--muted); font-weight: 600; margin: 0 0 6px; }
 
-  .status { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px;
-    background: color-mix(in srgb, var(--c, var(--idle)) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c, var(--idle)) 40%, transparent); transition: all .3s; }
-  .status .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--muted)); flex: none; }
+  .status { display: flex; align-items: center; gap: 14px; }
+  .status .dot { width: 13px; height: 13px; border-radius: 50%; background: var(--c, var(--faint)); flex: none;
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--c, var(--faint)) 18%, transparent); transition: background .3s; }
   .status.alive .dot { animation: pulse 1.4s infinite; }
-  .status b { font-size: 17px; display: block; }
-  .status span { color: var(--muted); font-size: 13px; }
+  .status b { font-size: 21px; display: block; letter-spacing: -.01em; }
+  .status span { color: var(--muted); font-size: 14px; }
 
-  /* AI card */
-  .ai { border-radius: 14px; padding: 16px 18px; border: 1px solid var(--line); background: var(--surface); }
-  .ai.done { border-color: color-mix(in srgb, var(--info) 40%, var(--line)); }
-  .ai-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--info); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 8px; }
-  .ai h3 { margin: 0 0 8px; font-size: 18px; letter-spacing: -.01em; }
-  .ai p { margin: 0 0 8px; color: #cfd5de; font-size: 14px; }
-  .ai ul { margin: 6px 0 8px 18px; padding: 0; font-size: 14px; }
-  .ai li { margin: 2px 0; }
-  .ai .foot { color: var(--faint); font-size: 11px; }
-  .ai.idle p { color: var(--muted); margin: 0; }
-  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--info) 30%, transparent); border-top-color: var(--info); animation: spin .8s linear infinite; }
+  /* Report */
+  .report h3 { margin: 2px 0 10px; font-size: 21px; line-height: 1.25; letter-spacing: -.01em; }
+  .report p { margin: 0 0 6px; font-size: 15px; color: #cfd5de; }
+  .report.idle p { color: var(--muted); margin: 0; }
+  .report .k { color: var(--muted); }
+  .head-busy { display: flex; align-items: center; gap: 8px; color: var(--info) !important; }
+  .spinner { width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--info) 30%, transparent); border-top-color: var(--info); animation: spin .8s linear infinite; flex: none; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .label { color: var(--muted); font-size: 12px; font-weight: 600; margin: 0 0 4px; }
+  .chain { list-style: none; margin: 0 0 12px; padding: 0 0 0 14px; border-left: 2px solid #3a5a8a; font-size: 15px; }
+  .chain li { padding: 2px 0; }
+  .chain time { color: var(--muted); margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .why { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; background: none; border: 1px solid #33465f; color: var(--info);
+    font-size: 14px; font-weight: 600; border-radius: 999px; padding: 6px 13px; cursor: pointer; transition: background .15s; }
+  .why:hover { background: color-mix(in srgb, var(--info) 12%, transparent); }
+  .foot { color: var(--faint); font-size: 12px; margin-top: 10px; }
+  .evlink { color: var(--info); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .evlink:hover { color: var(--text); }
 
-  /* Feed */
-  .feed-head { display: flex; justify-content: space-between; align-items: baseline; }
-  .feed { list-style: none; margin: 0; padding: 0 6px 0 0; max-height: 330px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column;
+  /* Big action button */
+  .go { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; border: 0; border-radius: 16px; padding: 17px; font-weight: 700; font-size: 18px;
+    background: var(--accent); color: #111; margin-top: 4px; cursor: pointer; transition: filter .15s, transform .1s, background .2s, color .2s; }
+  .go:hover:not([disabled]) { filter: brightness(1.06); }
+  .go:active:not([disabled]) { transform: scale(.99); }
+  .go[disabled] { background: var(--panel2); color: var(--muted); cursor: default; }
+  .go .spinner { border-color: color-mix(in srgb, var(--muted) 30%, transparent); border-top-color: var(--muted); }
+  .go-note { display: flex; justify-content: center; gap: 10px; color: var(--muted); font-size: 13px; text-align: center; margin: 10px 0 2px; min-height: 18px; }
+  .linkbtn { background: none; border: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0; font-size: 13px; }
+  .linkbtn:hover { color: var(--text); }
+  .linkbtn[hidden] { display: none; }
+
+  /* Live events */
+  .feeds { display: grid; gap: 14px; }
+  .feeds.both { grid-template-columns: 1fr 1fr; }
+  .fcol { min-width: 0; }
+  .fcol[hidden] { display: none; }
+  .feed-head { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 6px; }
+  .feed { list-style: none; margin: 0; padding: 0 6px 0 4px; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column;
     scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   .feed::-webkit-scrollbar { width: 6px; }
   .feed::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
-  .feed li { display: grid; grid-template-columns: 72px 12px 1fr; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; animation: slide .35s ease both; }
+  .feed li { display: grid; grid-template-columns: 76px 10px 1fr; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; animation: slide .35s ease both; }
   .feed li time { color: var(--faint); font-variant-numeric: tabular-nums; }
   .feed li i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
   .feed li.clear { color: var(--muted); }
   .feed li.bucket { display: block; padding: 6px 0; }
-  .bucket-btn { font: inherit; font-size: 13px; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; width: 100%; text-align: left; }
+  .bucket-btn { font-size: 13px; color: var(--muted); background: var(--panel2); border: 1px dashed var(--line); border-radius: 8px; padding: 6px 10px; cursor: pointer; width: 100%; text-align: left; }
   .bucket-btn:hover { color: var(--text); }
   .bucket-list { list-style: none; margin: 6px 0 0; padding: 0 0 0 10px; border-left: 2px solid var(--line); }
   .feed li em.times { font-style: normal; font-size: 11px; color: var(--faint); margin-left: 6px; letter-spacing: .04em; }
   .feed li.fault { color: #ffb3ad; font-weight: 600; }
-  @keyframes slide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-  .empty { color: var(--faint); font-size: 13px; padding: 10px 0; }
-
-  footer { color: var(--faint); font-size: 12px; padding: 4px 0 44px; }
-
-  /* Projector-friendly: everything a bit bigger */
-  body { font-size: 17px; }
-  h1 { font-size: clamp(40px, 6vw, 72px); }
-  .lede { font-size: 19px; }
-  .m-name { font-size: 30px; }
-  .status { padding: 18px 20px; }
-  .status b { font-size: 22px; }
-  .status span { font-size: 15px; }
-  .status .dot { width: 14px; height: 14px; }
-  .node b { font-size: 17px; }
-  .node span { font-size: 13px; }
-  .ai { padding: 20px 22px; }
-  .ai h3 { font-size: 24px; line-height: 1.2; }
-  .ai p, .ai ul { font-size: 16px; }
-  .feed li { font-size: 15px; grid-template-columns: 84px 12px 1fr; }
-  .feed { max-height: 420px; }
-
-  /* Richer AI report */
-  .chain { list-style: none; margin: 6px 0 10px; padding: 0; border-left: 2px solid color-mix(in srgb, var(--info) 45%, var(--line)); }
-  .chain li { position: relative; padding: 3px 0 3px 16px; font-size: 15px; }
-  .chain li::before { content: ""; position: absolute; left: -6px; top: 10px; width: 10px; height: 10px; border-radius: 50%; background: var(--info); }
-  .chain time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; }
-  .why { color: var(--muted) !important; font-size: 14px !important; }
-
-  /* Events the AI says led to the fault */
   .feed li.key { background: color-mix(in srgb, var(--accent) 14%, transparent); border-left: 3px solid var(--accent); padding-left: 6px; color: var(--text); font-weight: 600; }
   .feed li.key::after { content: "led to fault"; grid-column: 3; font-size: 11px; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
-  .evlink { color: var(--info); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-  .evlink:hover { color: var(--text); }
-  #ev-panel { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
-  #ev-panel[hidden] { display: none; }
-  .ev-card { background: var(--surface-2); border: 1px solid var(--line); border-radius: 18px; width: min(760px, 100%); max-height: 86vh; overflow: auto; padding: 22px 26px; }
-  .ev-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: -22px; background: var(--surface-2); padding: 4px 0 10px; }
-  .ev-head h3 { margin: 0; font-size: 20px; }
-  #ev-close { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 999px; width: 36px; height: 36px; font-size: 20px; cursor: pointer; }
-  #ev-body h4 { margin: 16px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-  .ev-note { color: var(--faint); font-size: 13px; margin: 0 0 6px; }
-  .ev-text { font-size: 16px; margin: 0 0 4px; color: #cfd5de; line-height: 1.5; }
-  .ev-concl { color: var(--text); font-weight: 600; }
-  ul.ev { list-style: none; margin: 0; padding: 0; }
-  ul.ev li { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
-  ul.ev li time { color: var(--muted); font-variant-numeric: tabular-nums; }
-  ul.ev li b { font-weight: 500; display: block; }
-  ul.ev li span { color: var(--muted); font-size: 14px; display: block; margin-top: 2px; }
-  ul.ev li.key { border-left: 3px solid var(--accent); padding-left: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
-  ul.ev li.key b { font-weight: 700; }
-  ul.ev li.key span { color: #ffd38a; }
-  .ai-connect { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 13px; font-weight: 600; color: var(--text);
-    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
-  .ai-connect:hover { border-color: var(--muted); }
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
+  @keyframes slide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+  .empty { color: var(--faint); font-size: 14px; padding: 10px 0; }
+
+  /* Right now panel */
+  .now { position: sticky; top: 86px; }
+  .now h4 { margin: 2px 4px 2px; font-size: 17px; }
+  .now > p { margin: 0 4px 12px; color: var(--muted); font-size: 13px; }
+  .mrow { display: block; width: 100%; text-align: left; color: inherit; background: var(--panel2); border: 1px solid transparent; border-radius: 14px;
+    padding: 12px 14px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s; }
+  .mrow:hover { border-color: var(--line); }
+  .mrow .t { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+  .tag { font-size: 11px; font-weight: 800; letter-spacing: .04em; border-radius: 999px; padding: 2px 8px; white-space: nowrap;
+    color: var(--c, var(--muted)); background: color-mix(in srgb, var(--c, var(--muted)) 15%, transparent); }
+  .kv { display: grid; grid-template-columns: 68px 1fr; gap: 3px 8px; margin-top: 8px; font-size: 13px; }
+  .kv[hidden] { display: none; }
+  .kv span { color: var(--muted); }
+  .g { display: flex; justify-content: space-between; padding: 12px 4px 4px; border-top: 1px solid var(--line); margin-top: 6px; }
+  .g span { color: var(--muted); }
+  .g b { font-variant-numeric: tabular-nums; font-size: 17px; }
+  .proof { font-size: 12px; color: var(--faint); margin: 6px 4px 2px; }
+
+  /* "Why it stopped" slide-out window */
+  .shade { position: fixed; inset: 0; background: rgba(0,0,0,.5); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+  .shade.open { opacity: 1; pointer-events: auto; }
+  .drawer { position: fixed; top: 0; right: 0; height: 100vh; width: min(480px, 100vw); background: var(--panel); border-left: 1px solid var(--line);
+    padding: 22px 26px 30px; transform: translateX(100%); transition: transform .25s ease; overflow: auto; z-index: 21; }
+  .drawer.open { transform: none; }
+  .drawer h2 { margin: 0 0 4px; font-size: 22px; }
+  .drawer .x { position: absolute; top: 16px; right: 16px; }
+  .drawer h5 { margin: 20px 0 8px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .fact { background: var(--panel2); border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; font-size: 15px; border-left: 3px solid var(--accent); }
+  .fact time { display: block; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .drawer p { font-size: 15px; margin: 0; color: #cfd5de; line-height: 1.5; }
+  .concl { background: color-mix(in srgb, var(--accent) 10%, var(--panel2)); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 12px; padding: 12px 14px; }
+  .concl p { color: var(--text); font-weight: 600; }
+  .checks { margin: 0; padding-left: 18px; font-size: 15px; }
+  .checks li { margin: 4px 0; }
+
+  /* Connect your AI window */
+  .x { background: var(--panel2); border: 0; color: var(--muted); width: 32px; height: 32px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+  .x:hover { color: var(--text); }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
   .overlay[hidden], .ai-card [hidden] { display: none !important; }
-  .ai-card { width: min(560px, 100%); }
+  .ai-card { background: var(--panel); border: 1px solid var(--line); border-radius: 22px; width: min(560px, 100%); max-height: 88vh; overflow: auto; padding: 22px 24px; }
+  .ai-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .ai-head h3 { margin: 0; font-size: 20px; }
+  .ev-note { color: var(--muted); font-size: 13px; margin: 0 0 6px; }
   .ai-choices { display: grid; gap: 8px; margin: 10px 0 14px; }
-  .ai-choice { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; background: var(--surface); }
+  .ai-choice { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; background: var(--panel2); }
   .ai-choice input { accent-color: var(--accent); }
-  .ai-choice.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+  .ai-choice.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel2)); }
   .ai-choice b { font-weight: 600; }
   .ai-choice small { color: var(--muted); margin-left: auto; font-size: 12px; }
   .fld { display: grid; gap: 6px; margin: 0 0 12px; }
@@ -160,95 +198,82 @@
   .ai-msg { min-height: 20px; font-size: 14px; margin: 4px 0 12px; }
   .ai-msg.err { color: var(--fault); } .ai-msg.ok { color: var(--run); }
   .ai-actions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .x { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 999px; width: 36px; height: 36px; font-size: 20px; cursor: pointer; }
-  .badge-offline { font-size: 12px; color: var(--warn); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); border-radius: 999px; padding: 4px 10px; }
+  .btn { border: 0; cursor: pointer; font-weight: 700; font-size: 15px; border-radius: 12px; padding: 11px 18px; }
+  .btn.primary { background: var(--accent); color: #111; }
+  .btn.ghost { background: none; color: var(--text); border: 1px solid var(--line); }
+  .btn[disabled] { opacity: .5; cursor: default; }
 
-  /* ---------- Modern look (ideas from big product sites, our own colours) ---------- */
-  h1 { font-weight: 700; }
-  .h1-light { display: block; font-weight: 300; color: var(--muted); letter-spacing: -.02em; font-size: .62em; margin-top: 10px; }
-  .hero { padding: 56px 0 30px; }
-  .lede { margin-top: 14px; }
-  .btn { padding: 8px 8px 8px 24px; gap: 14px; font-size: 17px; }
-  .btn-ico { width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
-  .btn.primary .btn-ico { background: var(--bg); color: var(--text); }
-  .btn.ghost .btn-ico { background: var(--surface-2); color: var(--text); border: 1px solid var(--line); }
-  .btn-ico svg { width: 16px; height: 16px; }
-  .btn:not([disabled]):hover .btn-ico { transform: translateX(2px); transition: transform .2s; }
-  .mini-ico { display: inline-block; font-size: .9em; margin-left: 2px; }
+  footer { color: var(--faint); font-size: 12px; padding: 0 24px 24px; text-align: center; }
 
-  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 6px 0 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .stat { position: relative; padding: 22px 22px 20px 26px; border-left: 1px solid var(--line); display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: baseline; }
-  .stat:first-child { border-left: 0; }
-  .stat::before { content: ""; position: absolute; left: -1px; top: 22px; bottom: 22px; width: 2px; background: var(--accent); opacity: .85; }
-  .stat:first-child::before { left: 0; }
-  .stat svg { width: 18px; height: 18px; color: var(--muted); align-self: center; grid-row: 1; }
-  .stat b { grid-column: 1 / -1; font-size: clamp(30px, 3.4vw, 44px); font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.05; margin-top: 6px; }
-  .stat span { grid-column: 2; grid-row: 1; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
-  .stat small { grid-column: 1 / -1; font-size: 12px; color: var(--faint); margin-top: 4px; }
-
-  .flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 24px; }
-  .chip { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; background: var(--surface); }
-  .chip b { color: var(--text); font-weight: 600; }
-  .flow-arrow { color: var(--faint); }
-
-  .machine { border-radius: 22px; padding: 26px; }
-  .ai { border-radius: 16px; }
-  .status { border-radius: 16px; }
-
-  @media (max-width: 900px) {
-    .stats { grid-template-columns: repeat(2, 1fr); }
-    .stat:nth-child(3) { border-left: 0; }
-    .stat:nth-child(3)::before { left: 0; }
-    .grid { grid-template-columns: 1fr; }
-    .pipeline { grid-template-columns: 1fr; }
-    .arrow { display: none; }
-    .wrap { padding: 0 16px; }
+  @media (max-width: 1640px) { .title span { display: none; } }
+  @media (max-width: 1280px) { .flow { display: none; } }
+  @media (max-width: 1000px) {
+    body { grid-template-columns: 1fr; }
+    aside { display: none; }
+    .title span { display: none; }
+    .body, .body.wide { grid-template-columns: 1fr; }
+    .views.both, .feeds.both { grid-template-columns: 1fr; }
+    .now { position: static; }
   }
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <div class="brand"><i></i>Laser Data <span style="color:var(--muted);font-weight:500">· Live</span></div>
-  <div style="display:flex;gap:8px;align-items:center">
+<aside>
+  <div class="brand"><i></i>Laser Data</div>
+  <div class="sec open"><button class="grp" type="button">Watch<i class="chev">›</i></button><div class="sub"><div>
+    <button class="nav on" type="button" id="nav-live"><span class="d"></span>Live</button>
+    <button class="nav" type="button" id="nav-stops"><span class="d"></span>Stops<span class="badge" id="stops-badge"></span></button>
+  </div></div></div>
+  <div class="sec open"><button class="grp" type="button">Machines<span class="mini" id="mach-count">0</span><i class="chev">›</i></button><div class="sub"><div id="nav-machines"></div></div></div>
+</aside>
+
+<main>
+  <div class="top">
+    <div class="title">Why did the machine stop? <span>Live answers, in plain words.</span></div>
+    <div class="flow" aria-label="How the data flows">
+      <span class="chip"><span class="led" id="led-col"></span>Collector <b id="col-title">ready</b></span><span class="flow-arrow">→</span>
+      <span class="chip"><span class="led" id="led-db"></span><span id="db-label">Cloud</span> <b id="db-title">ready</b></span><span class="flow-arrow">→</span>
+      <span class="chip"><span class="led" id="led-ai"></span>AI <b id="ai-title">watching</b></span>
+    </div>
+    <div class="spacer"></div>
     <span class="pill">Read-only to the machines</span>
-    <button class="ai-connect" id="ai-connect" title="Choose which AI writes the reports"><span class="led" id="ai-led"></span><span id="ai-connect-text">Connect your AI</span></button>
+    <button class="ai-pill" id="ai-connect" type="button" title="Choose which AI writes the reports">Connect AI ➜</button>
   </div>
-</div></header>
 
-<main class="wrap">
-  <section class="hero">
+  <div class="body" id="body">
     <div>
-      <p class="eyebrow">Live downtime diagnosis</p>
-      <h1>Why did the machine stop?<span class="h1-light">Live answers, in plain words.</span></h1>
-      <p class="lede">Data streams from the machines to the cloud. When one stops on a fault, the AI explains why.</p>
+      <div class="card">
+        <div class="tabs" id="tabs"></div>
+        <div class="views" id="views"></div>
+        <button class="go" id="demo-btn" type="button" disabled>Connecting…</button>
+        <div class="go-note"><span id="demo-note"></span><button class="linkbtn" id="demo-abort" type="button" hidden>Stop and reset</button></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="feeds" id="feeds"></div>
+      </div>
     </div>
-    <div class="controls">
-      <button class="btn primary" id="demo-btn" disabled>Connecting…</button>
-      <span class="demo-note" id="demo-note"></span>
+    <div>
+      <div class="card now">
+        <h4>Right now</h4><p>What's happening on the floor</p>
+        <div id="now-rows"></div>
+        <div class="g"><span>Time down this run</span><b id="st-down">0 s</b></div>
+        <div class="proof" id="st-events">Waiting for Start demo</div>
+      </div>
     </div>
-  </section>
-
-  <section class="stats" aria-label="Live numbers">
-    <div class="stat"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 14l4-5 4 3 6-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <b id="st-events">0</b><span>Events collected</span><small id="st-events-sub">Waiting for Start demo</small></div>
-    <div class="stat"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 15v2M14 15v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      <b id="st-machines">0</b><span>Machines watched</span><small>Read-only</small></div>
-    <div class="stat"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 7h6v6H7z" fill="currentColor"/></svg>
-      <b id="st-stops">0</b><span>Stops found</span><small id="st-stops-sub">None yet</small></div>
-    <div class="stat"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 5.5V10l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      <b id="st-down">0 s</b><span>Time down</span><small>Machine time</small></div>
-  </section>
-
-  <section class="flow" aria-label="How the data flows">
-    <span class="chip"><span class="led" id="led-col"></span>Collector <b id="col-title">Ready</b></span><span class="flow-arrow">→</span>
-    <span class="chip"><span class="led" id="led-db"></span><span id="db-label">Cloud database</span> <b id="db-title">Ready</b></span><span class="flow-arrow">→</span>
-    <span class="chip"><span class="led" id="led-ai"></span>AI <b id="ai-title">Watching</b></span>
-  </section>
-
-  <section class="grid" id="grid"></section>
+  </div>
+  <footer>Causes in the stop list are worked out by our code from the machine's own alarms; reports are written by AI from the collected data. Not affiliated with or endorsed by TRUMPF.</footer>
 </main>
-<div id="ai-panel" class="overlay" hidden><div class="ev-card ai-card" role="dialog" aria-modal="true" aria-labelledby="ai-title">
-  <div class="ev-head"><h3 id="ai-title">Connect your AI</h3><button class="x" id="ai-close" aria-label="Close">×</button></div>
+
+<div class="shade" id="shade"></div>
+<div class="drawer" id="ev-panel" role="dialog" aria-modal="true" aria-labelledby="ev-title">
+  <button class="x" id="ev-close" type="button" aria-label="Close">✕</button>
+  <div class="lbl" id="ev-machine"></div>
+  <h2 id="ev-title">Why it stopped</h2>
+  <div id="ev-body"></div>
+</div>
+
+<div id="ai-panel" class="overlay" hidden><div class="ai-card" role="dialog" aria-modal="true" aria-labelledby="ai-panel-title">
+  <div class="ai-head"><h3 id="ai-panel-title">Connect your AI</h3><button class="x" id="ai-close" type="button" aria-label="Close">✕</button></div>
   <p class="ev-note">Choose the AI that writes the stop reports. With your own key, reports run on your own account. The key stays on this computer and is never shown again in full.</p>
   <div id="ai-choices" class="ai-choices"></div>
   <div id="ai-fields">
@@ -259,17 +284,10 @@
   </div>
   <p id="ai-msg" class="ai-msg"></p>
   <div class="ai-actions">
-    <button class="btn ghost" id="ai-default">Use my Claude login</button>
-    <button class="btn primary" id="ai-save">Connect</button>
+    <button class="btn ghost" id="ai-default" type="button">Use my Claude login</button>
+    <button class="btn primary" id="ai-save" type="button">Connect</button>
   </div>
 </div></div>
-
-<div id="ev-panel" hidden><div class="ev-card" role="dialog" aria-modal="true" aria-labelledby="ev-title">
-  <div class="ev-head"><h3 id="ev-title"></h3><button id="ev-close" aria-label="Close">×</button></div>
-  <div id="ev-body"></div>
-</div></div>
-
-<footer class="wrap">Causes in the stop list are worked out by our code from the machine's own alarms; investigations are written by AI from the collected data. Not affiliated with or endorsed by TRUMPF.</footer>
 
 <script>
 const $ = (s, el = document) => el.querySelector(s);
@@ -283,6 +301,8 @@ const clock = (t) => {
   return wallClock(isFinite(start) && ms >= start ? start + (ms - start) * speed : ms);
 };
 const TONE = { run: "var(--run)", info: "var(--info)", warn: "var(--warn)", fault: "var(--fault)", clear: "var(--faint)" };
+const fmtDuration = (sec) => sec >= 60 ? `${Math.floor(sec / 60)} min ${sec % 60} s` : `${sec} s`;
+const cap = (s) => String(s ?? "").replace(/^./, (x) => x.toUpperCase());
 
 const state = { machines: [], feed: [], stops: [], investigations: [], pipeline: {}, analyzer: "" };
 
@@ -290,25 +310,32 @@ const es = new EventSource("/api/live");
 es.addEventListener("hello", (e) => { if (typeof pending !== "undefined") pending.length = 0; Object.assign(state, JSON.parse(e.data)); build(); renderAll(); renderDemo(); });
 es.addEventListener("demo", (e) => { state.demo = JSON.parse(e.data); if (state.demo.runStart) state.runStart = state.demo.runStart; if (state.demo.speed) state.speed = state.demo.speed; renderDemo(); renderPipeline(); renderStatus(); renderAI(); });
 
-// Presenter control: Start replays both machines once; the run stops by itself when the AI reports are in.
-const ARROW = '<span class="btn-ico"><svg viewBox="0 0 16 16"><path d="M3 8h9M8.5 4.5L12 8l-3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
-const AGAIN = '<span class="btn-ico"><svg viewBox="0 0 16 16"><path d="M12.5 6A5 5 0 1 0 13 9.5M12.5 2.5V6H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
+// ---------- The big button: Start → collecting → writing the report → Reset ----------
+// The run stops by itself once the AI reports are in, and waits on Reset as long as needed.
 function renderDemo() {
   const d = state.demo ?? { state: "ready" };
-  const btn = $("#demo-btn"), note = $("#demo-note");
-  btn.disabled = d.state === "starting" || d.state === "resetting";
-  if (d.state === "ready") { btn.className = "btn primary"; btn.innerHTML = "Start demo" + ARROW; note.textContent = d.message || "Both machines start from the beginning."; }
-  if (d.state === "starting") { btn.className = "btn primary"; btn.innerHTML = "Starting…"; note.textContent = "Starting the machines…"; }
-  if (d.state === "running") { btn.className = "btn ghost"; btn.innerHTML = "Reset" + AGAIN; note.textContent = "Running. Stops by itself when the AI reports are in."; }
-  if (d.state === "finished") { btn.className = "btn primary"; btn.innerHTML = "Reset" + AGAIN; note.textContent = d.message || "Reports are in. Machines paused. Press Reset to run again."; }
-  if (d.state === "resetting") { btn.className = "btn ghost"; btn.innerHTML = "Resetting…"; note.textContent = ""; }
+  const btn = $("#demo-btn"), note = $("#demo-note"), abort = $("#demo-abort");
+  const writing = state.investigations.some((i) => i.status === "investigating");
+  const anyFault = state.machines.some((m) => currentFault(m));
+  const spin = '<span class="spinner"></span>';
+  abort.hidden = d.state !== "running";
+  if (d.state === "ready") { btn.disabled = false; btn.innerHTML = "Start demo ➜"; note.textContent = d.message || "Both machines start from the beginning."; }
+  else if (d.state === "starting") { btn.disabled = true; btn.innerHTML = spin + "Starting the machines…"; note.textContent = ""; }
+  else if (d.state === "running") {
+    btn.disabled = true;
+    btn.innerHTML = spin + (writing || anyFault ? "Writing the report…" : "Collecting · waiting for a stop…");
+    note.textContent = "Stops by itself when the reports are in.";
+  }
+  else if (d.state === "finished") { btn.disabled = false; btn.innerHTML = "Reset ↻"; note.textContent = d.message || "Reports are in. Machines paused until you press Reset."; }
+  else if (d.state === "resetting") { btn.disabled = true; btn.innerHTML = spin + "Resetting…"; note.textContent = ""; }
 }
-$("#demo-btn").addEventListener("click", async () => {
-  const s = state.demo?.state ?? "ready";
-  const url = s === "ready" ? "/api/demo/start" : "/api/demo/reset";
+async function demoAction(url) {
   $("#demo-btn").disabled = true;
   await fetch(url, { method: "POST", headers: { "X-Laser-Demo": "1" } }).catch(() => {});
-});
+}
+$("#demo-btn").addEventListener("click", () => demoAction((state.demo?.state ?? "ready") === "ready" ? "/api/demo/start" : "/api/demo/reset"));
+$("#demo-abort").addEventListener("click", () => demoAction("/api/demo/reset"));
+
 // Events arrive from the server in small batches; show them one at a time, in time order, at a steady
 // pace, so the feed flows. If a lot is waiting, the pace speeds up so the screen never falls behind.
 const pending = [];
@@ -324,32 +351,73 @@ es.addEventListener("feed", (e) => {
     for (const m of state.machines) renderFeed(m, [item]);
     renderStatus(); renderAI();
   }
-  // About 6 events a second normally; faster when a burst is waiting (never more than ~1 s behind).
   const delay = pending.length > 12 ? 40 : pending.length > 4 ? 90 : 160;
   setTimeout(reveal, delay);
 })();
 es.addEventListener("pipeline", (e) => { state.pipeline = JSON.parse(e.data); renderPipeline(); });
-es.addEventListener("stops", (e) => { const d = JSON.parse(e.data); state.stops = d.stops; state.investigations = d.investigations; renderStatus(); renderAI(); renderPipeline(); });
-es.addEventListener("investigating", () => renderAI());
+es.addEventListener("stops", (e) => { const d = JSON.parse(e.data); state.stops = d.stops; state.investigations = d.investigations; renderStatus(); renderAI(); renderPipeline(); renderDemo(); });
+es.addEventListener("investigating", () => { renderAI(); renderDemo(); });
 setInterval(renderPipeline, 1000);
 
+// ---------- Layout: tabs (one machine, or Both) and the side menu ----------
+let view = localStorage.getItem("laser-view") || "both";
 function build() {
-  $("#grid").innerHTML = state.machines.map((m) => `
-    <article class="machine" id="m-${m.machine_id}">
-      <div><h2 class="m-name">${esc(m.name)}</h2><p class="m-role">${esc(m.role)}</p></div>
-      <div class="status" data-status><span class="dot"></span><div><b data-st-title>Ready</b><span data-st-sub>Press Start demo</span></div></div>
-      <div data-ai></div>
-      <div>
-        <div class="feed-head"><p class="label">Live events</p><p class="label" style="color:var(--faint)" data-count></p></div>
-        <ul class="feed" data-feed><li class="empty" style="display:block;border:0">No events yet.</li></ul>
-      </div>
-    </article>`).join("");
+  const ms = state.machines;
+  if (view !== "both" && !ms.some((m) => m.machine_id === view)) view = "both";
+  $("#tabs").innerHTML = ms.map((m) => `<button class="tab" type="button" data-view="${esc(m.machine_id)}">${esc(m.name)}</button>`).join("")
+    + `<button class="tab" type="button" data-view="both">Both</button>`;
+  $("#views").innerHTML = ms.map((m) => `
+    <div class="mview" id="m-${esc(m.machine_id)}">
+      <div class="mname">${esc(m.name)}</div>
+      <div class="box"><p class="lbl">Status</p><div class="status" data-status><span class="dot"></span><div><b data-st-title>Ready</b><span data-st-sub>Press Start demo</span></div></div></div>
+      <div class="box report idle" data-ai></div>
+    </div>`).join("");
+  $("#feeds").innerHTML = ms.map((m) => `
+    <div class="fcol" id="f-${esc(m.machine_id)}">
+      <div class="feed-head"><p class="lbl" style="margin:0">Live events · ${esc(m.name)}</p><p class="lbl" style="margin:0;color:var(--faint)" data-count></p></div>
+      <ul class="feed" data-feed><li class="empty" style="display:block;border:0">No events yet.</li></ul>
+    </div>`).join("");
+  $("#nav-machines").innerHTML = ms.map((m) => `<button class="nav" type="button" data-view="${esc(m.machine_id)}"><span class="d"></span>${esc(m.name)}</button>`).join("");
+  $("#mach-count").textContent = ms.length;
+  $("#now-rows").innerHTML = ms.map((m) => `
+    <button class="mrow" type="button" data-view="${esc(m.machine_id)}" id="now-${esc(m.machine_id)}">
+      <div class="t">${esc(m.name)}<span class="tag" data-tag>READY</span></div>
+      <div class="kv" data-kv hidden></div>
+    </button>`).join("");
+  showView(view);
 }
+function showView(v) {
+  view = v; localStorage.setItem("laser-view", v);
+  const both = v === "both";
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+  document.querySelectorAll("#nav-machines .nav").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+  $("#views").classList.toggle("both", both);
+  $("#feeds").classList.toggle("both", both);
+  $("#body").classList.toggle("wide", both);
+  for (const m of state.machines) {
+    const show = both || m.machine_id === v;
+    const mv = el(m);
+    if (show && mv.hidden) { mv.style.animation = "none"; void mv.offsetWidth; mv.style.animation = ""; }
+    mv.hidden = !show;
+    feedEl(m).hidden = !show;
+  }
+}
+document.addEventListener("click", (e) => {
+  const v = e.target.closest("[data-view]");
+  if (v) showView(v.dataset.view);
+  const g = e.target.closest(".grp");
+  if (g) g.parentElement.classList.toggle("open");
+});
+$("#nav-live").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+// Stops: show every machine, so all the stop reports are on screen.
+$("#nav-stops").addEventListener("click", () => { showView("both"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+
 function renderAll() { for (const m of state.machines) renderFeed(m, null); renderStatus(); renderAI(); renderPipeline(); }
 const el = (m) => $(`#m-${CSS.escape(m.machine_id)}`);
+const feedEl = (m) => $(`#f-${CSS.escape(m.machine_id)}`);
 
 function renderFeed(m, newItems) {
-  const list = $("[data-feed]", el(m));
+  const list = $("[data-feed]", feedEl(m));
   const mine = state.feed.filter((f) => f.machine_id === m.machine_id);
   if (!mine.length) return;
   const items = newItems ? newItems.filter((f) => f.machine_id === m.machine_id) : mine;
@@ -416,18 +484,15 @@ function markKeyEvents() {
     const cur = currentFault(m);
     const inv = cur && state.investigations.find((i) => i.stop_id === cur.stop_id && i.status === "done");
     const keys = keyTimes(inv);
-    const items = [...el(m).querySelectorAll(".feed li[data-t]")];
-    const bucket = el(m).querySelector(".feed > li.bucket");
+    const items = [...feedEl(m).querySelectorAll(".feed li[data-t]")];
+    const bucket = feedEl(m).querySelector(".feed > li.bucket");
     items.forEach((li) => li.classList.remove("key"));
-    // One highlighted line per time the AI named (the oldest matching line at that moment).
     for (const k of keys) {
-      // Same moment and same event (the report says "Alarm: …", the feed shows the event text itself).
       const plain = k.text.replace(/^(Alarm|Warning): /, "");
       const at = (li) => (li.dataset.times || li.dataset.t).split(" ").includes(k.t);
       const hit = items.filter((li) => at(li) && li.textContent.includes(plain)).at(-1) ?? items.filter(at).at(-1);
       if (hit) {
         hit.classList.add("key");
-        // A fact of the case that came after the stop (e.g. nitrogen kept falling) stays in plain sight.
         if (bucket && bucket.contains(hit)) { bucket.before(hit); updateBucket(bucket); }
       }
     }
@@ -443,36 +508,38 @@ function markKeyEvents() {
 function keyTimes(inv) {
   return keyChain(inv, Array.isArray(inv?.events_used) ? inv.events_used : []).map((c) => ({ t: c.it.t.slice(11, 22), text: c.it.text }));
 }
+// The errors the AI says led to the fault, matched to the events it read (in time order).
+function keyChain(inv, items) {
+  const keys = (Array.isArray(inv?.key_events) ? inv.key_events : []).filter((k) => k && k.line);
+  return keys.map((k) => ({ k, it: items[k.line - 1] })).filter((c) => c.it)
+    .sort((a, b) => a.it.t.localeCompare(b.it.t));
+}
 
-// The "N machine events" link in a report opens this panel: every event the AI read, in plain words,
-// the ones that led to the fault first with the AI's reason.
+// ---------- "N errors led to this" → slide-out "Why it stopped" window ----------
+const cleanCheck = (c) => cap(String(c).replace(/^check\s+(that\s+|whether\s+|the\s+)?/i, ""));
 function openEvents(stopId) {
   const inv = state.investigations.find((i) => i.stop_id === stopId);
   const items = Array.isArray(inv?.events_used) ? inv.events_used : [];
   const machine = state.machines.find((m) => m.machine_id === inv?.machine_id)?.name ?? "";
   const chain = keyChain(inv, items);
-  // Events in the same second are one moment: show the time once.
   let lastSec = "";
   const facts = chain.map((c) => {
     const sec = clock(c.it.t);
     const same = sec === lastSec; lastSec = sec;
-    return `<li class="key"><time>${same ? "" : sec}</time><div><b>${esc(c.it.text)}</b></div></li>`;
+    return `<div class="fact">${same ? "" : `<time>${sec}</time>`}${esc(c.it.text)}</div>`;
   }).join("");
-  $("#ev-title").textContent = `${machine}: why it stopped`;
+  const checks = Array.isArray(inv?.checks) ? inv.checks : [];
+  $("#ev-machine").textContent = machine;
   $("#ev-body").innerHTML = `
-    <h4>The facts</h4><ul class="ev">${facts}</ul>
-    ${inv?.case_reasoning ? `<h4>What they point to</h4><p class="ev-text">${esc(inv.case_reasoning)}</p>` : ""}
-    ${inv?.case_conclusion ? `<h4>Conclusion</h4><p class="ev-text ev-concl">${esc(inv.case_conclusion)}</p>` : ""}`;
-  $("#ev-panel").hidden = false;
+    <h5>The facts, in order</h5>${facts}
+    ${inv?.case_reasoning ? `<h5>What they point to</h5><p>${esc(inv.case_reasoning)}</p>` : ""}
+    ${inv?.case_conclusion ? `<h5>Conclusion</h5><div class="concl"><p>${esc(inv.case_conclusion)}</p></div>` : ""}
+    ${checks.length ? `<h5>Look at first</h5><ul class="checks">${checks.map((c) => `<li>${esc(cleanCheck(c))}</li>`).join("")}</ul>` : ""}`;
+  $("#ev-panel").classList.add("open"); $("#shade").classList.add("open");
 }
-// The errors the AI says led to the fault, matched to the events it read (in time order).
-function keyChain(inv, items) {
-  // The AI names events by their line number in the list it read (line 1 = items[0]).
-  const keys = (Array.isArray(inv?.key_events) ? inv.key_events : []).filter((k) => k && k.line);
-  return keys.map((k) => ({ k, it: items[k.line - 1] })).filter((c) => c.it)
-    .sort((a, b) => a.it.t.localeCompare(b.it.t));
-}
-function closeEvents() { $("#ev-panel").hidden = true; }
+function closeEvents() { $("#ev-panel").classList.remove("open"); $("#shade").classList.remove("open"); }
+$("#ev-close").addEventListener("click", closeEvents);
+$("#shade").addEventListener("click", closeEvents);
 document.addEventListener("click", async (e) => {
   const ap = e.target.closest("[data-approve]");
   if (ap) {
@@ -488,20 +555,20 @@ document.addEventListener("click", async (e) => {
   }
   const a = e.target.closest("[data-events]");
   if (a) { e.preventDefault(); openEvents(a.dataset.events); }
-  else if (e.target.id === "ev-panel" || e.target.closest("#ev-close")) closeEvents();
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeEvents(); $("#ai-panel").hidden = true; } });
 
-// ---------- Connect your AI ----------
+// ---------- Connect your AI: the pill in the top bar ----------
+// Says "Connect AI ➜" until the page knows which AI writes the reports, then "AI: <name> ✓".
 let aiStatus = null, aiPick = "claude-login";
 async function loadAi() {
   aiStatus = await fetch("/api/ai").then((r) => r.json()).catch(() => null);
-  if (!aiStatus) return;
-  const connected = aiStatus.provider !== "claude-login";
-  $("#ai-led").className = "led on";
-  $("#ai-connect-text").textContent = connected
-    ? `AI: ${aiStatus.label.replace(/ \(.*\)$/, "")} · key …${aiStatus.keyEnd}`
-    : "Connect your AI";
+  const pill = $("#ai-connect");
+  if (!aiStatus) { pill.className = "ai-pill"; pill.textContent = "Connect AI ➜"; return; }
+  const name = aiStatus.provider === "claude-login" ? "Claude" : aiStatus.label.replace(/ \(.*\)$/, "");
+  pill.className = "ai-pill on";
+  pill.textContent = `AI: ${name} ✓`;
+  pill.title = aiStatus.keyEnd ? `Your key …${aiStatus.keyEnd}. Click to change.` : "Using the Claude login on this Mac. Click to change.";
 }
 function drawAiPanel() {
   const p = aiStatus.providers.find((x) => x.id === aiPick);
@@ -517,6 +584,7 @@ function drawAiPanel() {
 }
 $("#ai-connect").addEventListener("click", async () => {
   await loadAi();
+  if (!aiStatus) return;
   aiPick = aiStatus.provider; $("#ai-key").value = ""; $("#ai-base").value = aiStatus.baseUrl ?? ""; delete $("#ai-model").dataset.touched;
   $("#ai-msg").textContent = ""; drawAiPanel(); $("#ai-panel").hidden = false;
 });
@@ -548,7 +616,6 @@ $("#ai-default").addEventListener("click", () => sendAi("/api/ai/disconnect"));
 loadAi();
 
 function aiClock(t) {
-  // The AI already uses this Mac's local clock (hh:mm:ss.ss); show it like the feed (hh:mm:ss).
   const m = /^(\d{1,2}):(\d{2}):(\d{2})/.exec(String(t).trim());
   return m ? `${m[1].padStart(2, "0")}:${m[2]}:${m[3]}` : esc(t);
 }
@@ -566,74 +633,104 @@ function currentFault(m) {
 const shownAt = new Map();
 const approvedNow = new Set(); // reports approved on this page during this run
 
+// ---------- Status (in the card) + Right now (side panel) ----------
+function machineNow(m) {
+  const cur = currentFault(m);
+  const open = cur ?? state.stops.filter((s) => s.machine_id === m.machine_id && s.ongoing && s.kind !== "fault").at(-1);
+  const lastRun = state.feed.filter((f) => f.machine_id === m.machine_id && /Program (running|finished|aborted)|Stopped/.test(f.text)).at(-1);
+  if (open) {
+    const fault = open.kind === "fault";
+    return { c: fault ? "var(--fault)" : "var(--warn)", alive: true, title: fault ? "Stopped · not cutting" : "Stopped by operator",
+      sub: `${esc(open.program_name ?? "")}${open.cause ? " · " + esc(open.cause.text) : ""}`,
+      tag: `STOPPED ${fmtDuration(Math.round(Number(open.down_seconds) || 0))}` };
+  }
+  if (lastRun) {
+    const prog = state.feed.filter((f) => f.machine_id === m.machine_id && f.text.startsWith("Program loaded")).at(-1);
+    const sub = prog ? esc(prog.text.replace("Program loaded: ", "")) : "";
+    if (/running/.test(lastRun.text)) return { c: "var(--run)", alive: true, title: "Cutting", sub, tag: "CUTTING" };
+    return { c: "var(--muted)", alive: false, title: "Idle", sub, tag: "IDLE" };
+  }
+  if (state.feed.some((f) => f.machine_id === m.machine_id)) return { c: "var(--info)", alive: true, title: "Starting up", sub: "Homing, checks, loading", tag: "STARTING" };
+  return { c: "var(--faint)", alive: false, title: "Ready", sub: "Press Start demo", tag: "READY" };
+}
+// "Cutting stopped: air and nitrogen supply pressure dropped" → "Air and nitrogen supply pressure dropped"
+const shortCause = (h) => cap(String(h).replace(/^(cutting|machine|program)\s+stopped\s*[:\-–]\s*/i, ""));
 function renderStatus() {
   for (const m of state.machines) {
+    const n = machineNow(m);
     const box = $("[data-status]", el(m));
+    box.style.setProperty("--c", n.c);
+    box.classList.toggle("alive", n.alive);
+    $("[data-st-title]", box).textContent = n.title;
+    $("[data-st-sub]", box).innerHTML = n.sub;
     const cur = currentFault(m);
-    const open = cur ?? state.stops.filter((s) => s.machine_id === m.machine_id && s.ongoing && s.kind !== "fault").at(-1);
-    const lastRun = state.feed.filter((f) => f.machine_id === m.machine_id && /Program (running|finished|aborted)|Stopped/.test(f.text)).at(-1);
-    let c = "var(--idle)", title = "Ready", sub = "Press Start demo", alive = false;
-    if (open) {
-      const fault = open.kind === "fault";
-      c = fault ? "var(--fault)" : "var(--warn)"; alive = true;
-      title = fault ? "Machine stopped · not cutting" : "Stopped by operator";
-      sub = `${esc(open.program_name ?? "")}${open.cause ? " · " + esc(open.cause.text) : ""}`;
-    } else if (lastRun) {
-      if (/running/.test(lastRun.text)) { c = "var(--run)"; title = "Cutting"; alive = true; }
-      else { c = "var(--idle)"; title = "Idle"; }
-      const prog = state.feed.filter((f) => f.machine_id === m.machine_id && f.text.startsWith("Program loaded")).at(-1);
-      sub = prog ? esc(prog.text.replace("Program loaded: ", "")) : "";
-    } else if (state.feed.some((f) => f.machine_id === m.machine_id)) {
-      title = "Starting up"; sub = "Homing, checks, loading";
-    }
-    box.style.setProperty("--c", c);
-    box.classList.toggle("alive", alive);
-    $("[data-st-title]", box).textContent = title;
-    $("[data-st-sub]", box).innerHTML = sub;
-    const downFor = cur ? cur.down_seconds : null;
-    $("[data-count]", el(m)).textContent = downFor != null ? `Down for ${downFor >= 60 ? `${Math.floor(downFor / 60)} min ${Math.round(downFor % 60)} s` : `${Math.round(downFor)} s`}` : "";
+    $("[data-count]", feedEl(m)).textContent = cur ? `Down for ${fmtDuration(Math.round(Number(cur.down_seconds) || 0))}` : "";
+    // Right now panel: state, last stop and where to look.
+    const row = $(`#now-${CSS.escape(m.machine_id)}`);
+    const tag = $("[data-tag]", row);
+    tag.textContent = n.tag; tag.style.setProperty("--c", n.c);
+    const last = state.stops.filter((s) => s.machine_id === m.machine_id && s.kind === "fault").at(-1);
+    const inv = last && state.investigations.find((i) => i.stop_id === last.stop_id && i.status === "done");
+    const kv = $("[data-kv]", row);
+    if (last) {
+      const what = inv?.headline ? shortCause(inv.headline) : last.cause?.text ?? "Fault";
+      const look = inv?.where_to_look ? cap(inv.where_to_look) : inv ? "" : "Report coming…";
+      const html = `<span>Last stop</span><div>${clock(last.stopped_at).slice(0, 5)} · ${esc(what)}</div>${look ? `<span>Look at</span><div>${esc(look)}</div>` : ""}`;
+      if (kv.innerHTML !== html) kv.innerHTML = html;
+      kv.hidden = false;
+    } else kv.hidden = true;
+    // The machine's dot in the side menu follows its status colour.
+    const dot = $(`#nav-machines [data-view="${CSS.escape(m.machine_id)}"] .d`);
+    if (dot) dot.style.setProperty("--c", n.c);
   }
 }
 
+// ---------- Report box ----------
 function renderAI() {
   for (const m of state.machines) {
     const box = $("[data-ai]", el(m));
     const cur = currentFault(m);
     const inv = cur ? state.investigations.find((i) => i.stop_id === cur.stop_id) : null;
-    if (!cur) { box.innerHTML = `<div class="ai idle"><div class="ai-head">Report</div><p>If this machine stops on a fault, the report appears here.</p></div>`; continue; }
+    if (!cur) { box.className = "box report idle"; box.innerHTML = `<p class="lbl">Report</p><p>If this machine stops on a fault, the report appears here.</p>`; continue; }
     // A reused answer (same fault as last loop) still plays "Investigating…" for a moment, so each loop looks live.
     if (inv && !shownAt.has(inv.stop_id)) shownAt.set(inv.stop_id, Date.now());
     const replaying = inv && inv.status === "done" && Date.now() - shownAt.get(inv.stop_id) < 2500;
     if (!inv || inv.status === "investigating" || replaying) {
-      if (!window.__aiTimer) window.__aiTimer = setTimeout(() => { window.__aiTimer = null; renderAI(); }, 2600);
-      box.innerHTML = `<div class="ai"><div class="ai-head"><span class="spinner"></span>Report · investigating</div><h3>Machine stopped. It's not cutting. Let's find out why.</h3><p>Reading the machine data from just before the stop…</p></div>`;
+      if (!window.__aiTimer) window.__aiTimer = setTimeout(() => { window.__aiTimer = null; renderAI(); renderDemo(); }, 2600);
+      box.className = "box report";
+      box.innerHTML = `<p class="lbl head-busy"><span class="spinner"></span>Report · investigating</p><h3>Machine stopped. It's not cutting. Let's find out why.</h3><p class="k">Reading the machine data from just before the stop…</p>`;
     } else if (inv.status === "done") {
-      const checks = Array.isArray(inv.checks) ? inv.checks : [];
       const chain = Array.isArray(inv.timeline) ? inv.timeline : [];
       const nKeys = keyChain(inv, Array.isArray(inv.events_used) ? inv.events_used : []).length;
       const offline = /saved answer/.test(inv.analyzer ?? "");
-      box.innerHTML = `<div class="ai done"><div class="ai-head" style="display:flex;align-items:center">Report</div>
+      const html = `<p class="lbl">Report</p>
         <h3>${esc(inv.headline)}</h3>
         ${chain.length ? `<ol class="chain">${chain.map((c) => `<li><time>${aiClock(c.time)}</time>${esc(c.event)}</li>`).join("")}</ol>` : `<p>${esc(inv.what_happened)}</p>`}
-        <p><b>Likely cause:</b> ${esc(inv.likely_cause)}${inv.where_to_look ? ` <span style="color:var(--muted)">(look at: ${esc(inv.where_to_look)})</span>` : ""}</p>
-        ${checks.length ? `<p class="label" style="margin-top:6px">Check</p><ul>${checks.map((c) => `<li>${esc(String(c).replace(/^check\s+(that\s+|whether\s+|the\s+)?/i, "").replace(/^./, (x) => x.toUpperCase()))}</li>`).join("")}</ul>` : ""}
-        ${nKeys ? `<p style="margin-top:8px"><a href="#" class="evlink" data-events="${esc(inv.stop_id)}">${nKeys} error${nKeys === 1 ? "" : "s"} led to this <span class="mini-ico">➜</span></a></p>` : ""}
+        <p><span class="k">Likely cause:</span> ${esc(inv.likely_cause)}</p>
+        ${inv.where_to_look ? `<p><span class="k">Look at:</span> ${esc(cap(inv.where_to_look))}</p>` : ""}
+        ${nKeys ? `<button class="why" type="button" data-events="${esc(inv.stop_id)}">${nKeys} error${nKeys === 1 ? "" : "s"} led to this ➜</button>` : ""}
         <div class="foot">${inv.analyzer === "approved report"
           ? `Approved report, shown every run · <a href="#" class="evlink" data-approve="${esc(inv.stop_id)}" data-on="0">Use live AI instead</a>`
           : `Written by AI${offline ? " (saved answer, offline)" : ""} from the collected machine data${state.offline ? "" : approvedNow.has(inv.stop_id)
             ? ` · <span style="color:var(--run)">Approved for every run ✓</span> <a href="#" class="evlink" data-approve="${esc(inv.stop_id)}" data-on="0">Undo</a>`
-            : ` · <a href="#" class="evlink" data-approve="${esc(inv.stop_id)}" data-on="1">Approve for every run</a>`}`}</div></div>`;
+            : ` · <a href="#" class="evlink" data-approve="${esc(inv.stop_id)}" data-on="1">Approve for every run</a>`}`}</div>`;
+      box.className = "box report";
+      if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+      continue;
     } else {
       const stop = state.stops.find((s) => s.stop_id === inv.stop_id);
-      box.innerHTML = `<div class="ai idle"><div class="ai-head" style="color:var(--muted)">AI not available</div>
-        <p>${stop?.cause ? `Plain-code cause: <b style="color:var(--text)">${esc(stop.cause.text)}</b>. ` : ""}${esc(inv.error ?? "")}</p></div>`;
+      box.className = "box report idle";
+      box.innerHTML = `<p class="lbl">AI not available</p>
+        <p>${stop?.cause ? `Plain-code cause: <b style="color:var(--text)">${esc(stop.cause.text)}</b>. ` : ""}${esc(inv.error ?? "")}</p>`;
     }
+    delete box.dataset.html;
   }
   markKeyEvents();
 }
 
+// ---------- Data-flow chips and counters ----------
 function renderPipeline() {
-  if (state.offline) $("#db-label").textContent = "Local copy (offline backup)";
+  if (state.offline) $("#db-label").textContent = "Local copy";
   const per = state.pipeline.per_machine ?? {};
   const lasts = [...Object.values(per).map((p) => p.last), state.feed.at(-1)?.t].filter(Boolean).sort();
   const last = lasts.at(-1);
@@ -650,18 +747,15 @@ function renderPipeline() {
   $("#led-ai").className = "led" + (busy ? " busy" : running ? " on" : "");
   $("#ai-title").textContent = busy ? "investigating…" : "watching";
 
-  // Big live counters
-  countTo($("#st-events"), state.demo?.state === "ready" ? 0 : total, (n) => n.toLocaleString());
-  $("#st-events-sub").textContent = live ? `Live · last data ${ago} s ago` : finished ? "Paused for the report" : running ? "Starting…" : "Waiting for Start demo";
-  countTo($("#st-machines"), state.machines.length, (n) => String(n));
+  const shown = state.demo?.state === "ready" ? 0 : total;
+  $("#st-events").textContent = shown ? `${shown.toLocaleString()} machine events collected${live ? ` · live, last ${ago} s ago` : ""}` : "Waiting for Start demo";
   const stops = state.stops.filter((x) => x.kind !== "short pause");
   const faults = stops.filter((x) => x.kind === "fault").length;
-  countTo($("#st-stops"), stops.length, (n) => String(n));
-  $("#st-stops-sub").textContent = stops.length ? `${faults} fault${faults === 1 ? "" : "s"} · ${stops.length - faults} operator` : "None yet";
+  $("#stops-badge").textContent = faults ? String(faults) : "";
   const down = stops.reduce((sum, x) => sum + (Number(x.down_seconds) || 0), 0);
   countTo($("#st-down"), Math.round(down), fmtDuration);
+  if (state.machines.length) renderStatus();
 }
-const fmtDuration = (sec) => sec >= 60 ? `${Math.floor(sec / 60)} min ${sec % 60} s` : `${sec} s`;
 // Numbers glide to their new value instead of jumping.
 function countTo(el, target, format) {
   const from = Number(el.dataset.n ?? 0);

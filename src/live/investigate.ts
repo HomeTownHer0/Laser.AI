@@ -23,7 +23,8 @@ export interface Investigation {
   key_events: { line: number }[];
   case_reasoning: string;
   case_conclusion: string;
-  analyzer?: string; // set only when the connected key failed and the Claude login stepped in
+  sure?: "high" | "medium" | "low"; // the AI's own confidence; Auto asks a stronger model when it's low
+  analyzer?: string; // which model wrote it (shown on the report), or why a backup wrote it
 }
 
 // Clock time on this Mac (same as the page shows), e.g. "05:17:56.42". The AI sees these, not UTC.
@@ -63,7 +64,8 @@ export function buildPrompt(machineName: string, contextLinesIn: string[], stopC
     ` "checks": ["exactly 3 things to check, most likely first, max 12 words each; do not start with the word Check"],`,
     ` "case_facts": [the [line numbers] of the 2 to 5 errors or warnings that are the key facts of the case, in time order; include any that got worse after the stop],`,
     ` "case_reasoning": "1 to 2 short sentences, professional and plain: what these facts point to when taken together (connect them; do not just repeat each alarm)",`,
-    ` "case_conclusion": "1 short sentence: the most likely cause and where to look"}`,
+    ` "case_conclusion": "1 short sentence: the most likely cause and where to look",`,
+    ` "sure": "high, medium or low: how sure you are of the cause from these events alone; say low if several unrelated alarms make the cause unclear"}`,
   ].join("\n");
 }
 
@@ -81,6 +83,7 @@ function parseAnswer(text: string): Investigation {
       .filter((k: any) => Number.isFinite(k.line) && k.line > 0),
     case_reasoning: String(a.case_reasoning ?? ""),
     case_conclusion: String(a.case_conclusion ?? ""),
+    sure: (["high", "medium", "low"].includes(String(a.sure).toLowerCase()) ? String(a.sure).toLowerCase() : "medium") as Investigation["sure"],
   };
 }
 
@@ -102,13 +105,13 @@ export function findClaudeBinary(): string | null {
   return null;
 }
 
-function runClaudeCode(prompt: string, timeoutMs: number): Promise<Investigation> {
+function runClaudeCode(prompt: string, timeoutMs: number, model = process.env.CLAUDE_MODEL ?? "sonnet"): Promise<Investigation> {
   const bin = findClaudeBinary();
   if (!bin) return Promise.reject(new Error("Claude Code was not found on this Mac."));
   const env = { ...process.env };
   delete env.ANTHROPIC_API_KEY; // make sure it uses the Claude login, not a key
   const args = [
-    "-p", prompt, "--output-format", "json", "--max-turns", "1", "--model", process.env.CLAUDE_MODEL ?? "sonnet",
+    "-p", prompt, "--output-format", "json", "--max-turns", "1", "--model", model,
     // No tools at all: text in, text out.
     "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
     "--disallowedTools", "Bash", "Edit", "Write", "Read", "Glob", "Grep", "WebFetch", "WebSearch", "Task", "NotebookEdit", "TodoWrite",
@@ -147,38 +150,59 @@ async function runAnthropicApi(prompt: string, timeoutMs: number): Promise<Inves
   return parseAnswer(body.content.map((c: any) => c.text ?? "").join(""));
 }
 
+// "Auto": the cheapest model that's good enough. Haiku writes the report; if Haiku says it isn't sure
+// (for example several unrelated alarms at once), Sonnet writes it instead. Picking a fixed model skips this.
+export const AUTO = { cheap: { id: "claude-haiku-5-5", alias: "haiku", name: "Claude Haiku 5.5" }, strong: { id: "claude-sonnet-5-5", alias: "sonnet", name: "Claude Sonnet 5.5" } };
+const NAMES: Record<string, string> = { "claude-haiku-5-5": "Claude Haiku 5.5", "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-opus-5-5": "Claude Opus 5.5", "claude-fable-5-2": "Claude Fable 5.2" };
+
+export async function withAuto(ask: (which: typeof AUTO.cheap) => Promise<Investigation>): Promise<Investigation> {
+  const first = await ask(AUTO.cheap);
+  if (first.sure !== "low") return { ...first, analyzer: `${AUTO.cheap.name} (Auto)` };
+  console.log("Auto: Haiku wasn't sure, asking Sonnet.");
+  const second = await ask(AUTO.strong);
+  return { ...second, analyzer: `${AUTO.strong.name} (Auto: Haiku wasn't sure)` };
+}
+
 export async function investigate(machineName: string, contextLines: string[], timeoutMs = 120_000, stopClock?: string): Promise<Investigation> {
   const prompt = buildPrompt(machineName, contextLines, stopClock);
+  const viaLogin = () => process.env.CLAUDE_MODEL
+    ? runClaudeCode(prompt, timeoutMs).then((a) => ({ ...a, analyzer: "Claude login" }))
+    : withAuto((m) => runClaudeCode(prompt, timeoutMs, m.alias));
   // A shop's own connected AI ("Connect your AI" on the page) comes first.
   const connected = loadAiSettings();
   if (connected.provider === "none") throw new Error("No AI is connected. Press Connect AI at the top right to pick one.");
   if (connected.provider !== "claude-login") {
-    try {
-      // Ask the connected AI. If its answer comes back in a broken format (not a key problem),
-      // ask once more and remind it to send clean JSON before falling back to the login.
-      let answer: Investigation;
-      try { answer = parseAnswer(await askProvider(connected, prompt, timeoutMs)); }
+    // Ask the connected AI. If its answer comes back in a broken format (not a key problem),
+    // ask once more and remind it to send clean JSON before falling back to the login.
+    const viaKey = async (model?: string): Promise<Investigation> => {
+      const s = model ? { ...connected, model } : connected;
+      try { return parseAnswer(await askProvider(s, prompt, timeoutMs)); }
       catch (e) {
         if (!(e instanceof SyntaxError) && !/expected shape/.test((e as Error).message)) throw e;
-        try { answer = parseAnswer(await askProvider(connected, `${prompt}\n\nYour last reply was not valid JSON. Reply with ONLY valid JSON this time: escape any double quotes inside text with a backslash.`, timeoutMs)); }
+        try { return parseAnswer(await askProvider(s, `${prompt}\n\nYour last reply was not valid JSON. Reply with ONLY valid JSON this time: escape any double quotes inside text with a backslash.`, timeoutMs)); }
         catch (e2) { throw new Error(e2 instanceof SyntaxError || /expected shape/.test((e2 as Error).message) ? "The AI's answer came back in a broken format twice." : (e2 as Error).message); }
       }
+    };
+    try {
+      const auto = connected.provider === "anthropic" && (connected.model ?? "auto") === "auto";
+      const answer = auto ? await withAuto((m) => viaKey(m.id))
+        : { ...(await viaKey()), analyzer: NAMES[connected.model ?? ""] ?? PROVIDERS[connected.provider]?.label ?? connected.provider };
       aiHealth.lastOkAt = new Date().toISOString(); delete aiHealth.lastError;
-      logAiActivity(machineName, PROVIDERS[connected.provider]?.label ?? connected.provider, false);
+      logAiActivity(machineName, answer.analyzer ?? connected.provider, false);
       return answer;
     } catch (e) {
       // The shop's key didn't work this time (wrong key, no credit, provider down): fall back to the
       // Claude login on this Mac so the report still arrives, and remember why for the Connect AI page.
       aiHealth.lastFailAt = new Date().toISOString(); aiHealth.lastError = (e as Error).message;
       console.error("Connected AI failed, using the Claude login instead:", aiHealth.lastError);
-      const answer = { ...(await runClaudeCode(prompt, timeoutMs)), analyzer: "claude-code (your key failed, so the Claude login wrote this)" };
+      const answer = await viaLogin();
       logAiActivity(machineName, "Claude login", true);
-      return answer;
+      return { ...answer, analyzer: `${answer.analyzer} via your Claude login (your key failed)` };
     }
   }
   switch (analyzerName()) {
     case "anthropic-api": return runAnthropicApi(prompt, timeoutMs);
     case "off": throw new Error("AI is switched off (AI_ANALYZER=off).");
-    default: { const answer = await runClaudeCode(prompt, timeoutMs); logAiActivity(machineName, "Claude login", false); return answer; }
+    default: { const answer = await viaLogin(); logAiActivity(machineName, "Claude login", false); return answer; }
   }
 }

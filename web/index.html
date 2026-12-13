@@ -101,6 +101,7 @@
     font-size: 14px; font-weight: 600; border-radius: 999px; padding: 6px 13px; cursor: pointer; transition: background .15s; }
   .why:hover { background: color-mix(in srgb, var(--info) 12%, transparent); }
   .foot { color: var(--faint); font-size: 12px; margin-top: 10px; }
+  .foot .who-ai { color: #c3b2ff; font-weight: 600; }
   .evlink { color: var(--info); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
   .evlink:hover { color: var(--text); }
 
@@ -755,7 +756,7 @@ function drawAi() {
     b.innerHTML = `<button class="back" data-ai="list" type="button">← All ways to connect</button>
       <div class="khead"><span class="ico logo">${LOGO[aiView]}</span><h2>${esc(SHORT[aiView])}</h2></div>
       <p class="sub">Reports run on your own account. The key stays on this Mac and is never shown again in full.</p>
-      <label class="fld"><span>API KEY</span><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label>
+      <label class="fld"><span>API KEY</span><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="${aiView === st.provider && st.keyEnd ? `Saved key …${esc(st.keyEnd)} is kept. Paste a new one to replace it.` : "Paste your key"}"></label>
       ${x.keyHelp ? `<p class="hint">Get a key at ${x.keyHelp.replace(/^([a-z0-9.-]+\.[a-z]{2,})/i, (d) => `<a href="https://${d}" target="_blank" rel="noopener">${esc(d)}</a>`).replace(/ → (.*)$/, (m, r) => ` → ${esc(r)}`)}.</p>` : ""}
       ${aiView === "compatible" ? `<label class="fld"><span>AI WEB ADDRESS</span><input id="ai-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1" value="${esc(st.baseUrl ?? "")}"></label>` : ""}
       <label class="fld"><span>MODEL</span><span id="ai-model-box"></span></label>
@@ -765,6 +766,7 @@ function drawAi() {
     fillModels(aiView === "compatible" ? null : (STARTER[aiView] ?? [{ id: x.defaultModel, name: x.defaultModel }]), model, x.defaultModel);
     let t; const ask = () => { clearTimeout(t); t = setTimeout(() => loadModels(aiView, x.defaultModel), 600); };
     $("#ai-key").addEventListener("input", ask); $("#ai-base")?.addEventListener("input", ask);
+    if (aiView === st.provider && st.keyEnd) loadModels(aiView, x.defaultModel); // saved key: show its list right away (free)
     setTimeout(() => $("#ai-key")?.focus(), 250);
     return;
   }
@@ -784,7 +786,7 @@ function drawAi() {
   const h = st.health ?? {};
   const onKey = st.provider !== "claude-login";
   b.innerHTML = `<div class="acct"><span class="ico">${LOGO[st.provider] ?? LOGO.compatible}</span>${onKey ? `Key …${esc(st.keyEnd ?? "")} <small>· saved on this Mac only</small>` : "No key needed"}</div>
-    <div class="arow"><div><b>${esc(SHORT[st.provider] ?? st.label)}</b><small>${onKey ? `Model ${esc(st.model ?? "default")}` : "Writes the reports"}</small></div>
+    <div class="arow"><div><b>${esc(SHORT[st.provider] ?? st.label)}</b><small>${onKey ? (st.model === "auto" ? "Model: Auto (Haiku, or Sonnet when Haiku isn't sure)" : `Model ${esc(st.model ?? "default")}`) : "Auto: Haiku, or Sonnet when Haiku isn't sure"}</small></div>
       <div class="rbtns">${onKey ? `<button class="rbtn" data-ai="retest" type="button">Test key</button>` : ""}<button class="rbtn" data-ai="list" type="button">⇄ Switch AI</button><button class="rbtn out" data-ai="disconnect" type="button">⏻ Disconnect</button></div></div>
     <p class="ai-msg" id="ai-msg"></p>
     ${failingNow() ? `<div class="warnbox"><b>${/broken format/.test(h.lastError ?? "") ? "Your key works, but the last answer came back garbled" : "Your key failed on the last report"} (${wallClock(h.lastFailAt)}).</b> ${esc(h.lastError ?? "")} The Claude login wrote that report instead, so it still arrived.</div>` : ""}`;
@@ -792,9 +794,9 @@ function drawAi() {
 
 // Model dropdown: a short starter list, then the AI's own current list as soon as a key is pasted.
 const STARTER = {
-  anthropic: [{ id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" }, { id: "claude-opus-5-5", name: "Claude Opus 5.5" }, { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" }, { id: "claude-fable-5-2", name: "Claude Fable 5.2" }],
+  anthropic: [{ id: "auto", name: "Auto: cheapest that's good enough" }, { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" }, { id: "claude-opus-5-5", name: "Claude Opus 5.5" }, { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" }, { id: "claude-fable-5-2", name: "Claude Fable 5.2" }],
 };
-const TAG = { "claude-sonnet-5-5": "Recommended, fast", "claude-opus-5-5": "smartest, costs more", "claude-haiku-5-5": "fastest, cheapest", "claude-fable-5-2": "most capable, costs most" };
+const TAG = { auto: "Recommended. Haiku, or Sonnet when Haiku isn't sure", "claude-sonnet-5-5": "fast, good", "claude-opus-5-5": "smartest, costs more", "claude-haiku-5-5": "fastest, cheapest", "claude-fable-5-2": "most capable, costs most" };
 function fillModels(list, chosen, def) {
   const box = $("#ai-model-box"); if (!box) return;
   if (!list || !list.length) { box.innerHTML = `<input id="ai-model" type="text" autocomplete="off" spellcheck="false" value="${esc(chosen ?? "")}">`; return; }
@@ -805,13 +807,14 @@ function fillModels(list, chosen, def) {
 }
 async function loadModels(provider, def) {
   const key = $("#ai-key")?.value.trim(), note = $("#ai-model-note");
-  if (!key || key.length < 12 || !note) return;
+  const savedKey = aiStatus?.provider === provider && aiStatus?.keyEnd;
+  if (!note || ((!key || key.length < 12) && !savedKey)) return;
   note.textContent = "Getting the models your account can use…";
   try {
     const { models } = await aiPost("/api/ai/models", { provider, key, baseUrl: $("#ai-base")?.value ?? "" });
     if (aiView !== provider || !$("#ai-model-box")) return;
     if (!models.length) { note.textContent = "Your account didn't list any models. The one shown will be used."; return; }
-    fillModels(models, $("#ai-model")?.value, def);
+    fillModels(provider === "anthropic" ? [STARTER.anthropic[0], ...models] : models, $("#ai-model")?.value, def);
     note.textContent = `Showing the ${models.length} model${models.length === 1 ? "" : "s"} your account can use right now.`;
   } catch (err) { if (note) note.textContent = /accept the key/.test(err.message) ? "That key didn't work. Check that you copied all of it." : `${err.message} The model shown will be used.`; }
 }
@@ -952,7 +955,7 @@ function renderAI() {
         ${nKeys ? `<button class="why" type="button" data-events="${esc(inv.stop_id)}">${nKeys} error${nKeys === 1 ? "" : "s"} led to this ➜</button>` : ""}
         <div class="foot">${inv.analyzer === "approved report"
           ? `Approved report, shown every run · <a href="#" class="evlink" data-approve="${esc(inv.stop_id)}" data-on="0">Use live AI instead</a>`
-          : `Written by AI${offline ? " (saved answer, offline)" : ""} from the collected machine data${state.offline ? "" : approvedNow.has(inv.stop_id)
+          : `Written by ${offline ? "AI (saved answer, offline)" : /^Claude /.test(inv.analyzer ?? "") ? `<b class="who-ai">${esc(inv.analyzer)}</b>` : "AI"} from the collected machine data${state.offline ? "" : approvedNow.has(inv.stop_id)
             ? ` · <span style="color:var(--run)">Approved for every run ✓</span> <a href="#" class="evlink" data-approve="${esc(inv.stop_id)}" data-on="0">Undo</a>`
             : ` · <a href="#" class="evlink" data-approve="${esc(inv.stop_id)}" data-on="1">Approve for every run</a>`}`}</div>`;
       box.className = "box report";

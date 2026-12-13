@@ -54,6 +54,7 @@ createServer((req, res) => {
         const s: AiSettings = { provider: b.provider, key: String(b.key ?? "").trim(), model: String(b.model ?? "").trim() || undefined,
           baseUrl: String(b.baseUrl ?? "").trim() || undefined };
         if (s.provider === "claude-login") { saveAiSettings(s); return reply(200, publicAiStatus()); }
+        if (!s.key) { const saved = loadAiSettings(); if (saved.provider === s.provider && saved.key) s.key = saved.key; } // same AI, new model: keep the saved key
         if (!s.key) return reply(400, { error: "Paste your key first." });
         if (req.url === "/api/ai/models") return reply(200, { models: await listModels(s) }); // read only, nothing saved
         await testConnection(s); // only save a key that works

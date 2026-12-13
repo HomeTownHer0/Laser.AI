@@ -19,7 +19,7 @@ const FILE = join(import.meta.dirname, "..", "..", "data", "ai-settings.json");
 export const PROVIDERS: Record<Provider, { label: string; needsKey: boolean; defaultModel?: string; keyHelp?: string }> = {
   none: { label: "No AI connected", needsKey: false },
   "claude-login": { label: "Claude (your Claude login on this Mac)", needsKey: false },
-  anthropic: { label: "Claude API", needsKey: true, defaultModel: "claude-sonnet-5-5", keyHelp: "console.anthropic.com → API keys" },
+  anthropic: { label: "Claude API", needsKey: true, defaultModel: "auto", keyHelp: "console.anthropic.com → API keys" },
   openai: { label: "ChatGPT (OpenAI API)", needsKey: true, defaultModel: "gpt-6.2-sol", keyHelp: "platform.openai.com → API keys" },
   gemini: { label: "Google Gemini", needsKey: true, defaultModel: "gemini-3.6-flash", keyHelp: "aistudio.google.com → Get API key" },
   xai: { label: "Grok (xAI)", needsKey: true, defaultModel: "grok-4.7", keyHelp: "console.x.ai → API keys" },
@@ -78,7 +78,8 @@ export function publicAiStatus() {
 
 // Send one prompt to a key-based provider and return its text answer.
 export async function askProvider(s: AiSettings, prompt: string, timeoutMs: number): Promise<string> {
-  const model = s.model || PROVIDERS[s.provider]?.defaultModel;
+  const picked = s.model || PROVIDERS[s.provider]?.defaultModel;
+  const model = picked === "auto" ? "claude-haiku-5-5" : picked; // Auto: tests and plain questions use the cheap model
   const signal = AbortSignal.timeout(timeoutMs);
   const fail = (who: string, res: Response, body: any) => {
     const msg = body?.error?.message ?? body?.error ?? res.statusText;

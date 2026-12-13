@@ -30,10 +30,15 @@ export function loadAiSettings(): AiSettings {
 }
 
 export function saveAiSettings(s: AiSettings) {
-  if (s.provider === "claude-login") { rmSync(FILE, { force: true }); return; }
+  if (s.provider === "claude-login") { rmSync(FILE, { force: true }); for (const k of Object.keys(aiHealth)) delete (aiHealth as Record<string, unknown>)[k]; return; }
+  for (const k of Object.keys(aiHealth)) delete (aiHealth as Record<string, unknown>)[k]; // new key, fresh record
   writeFileSync(FILE, JSON.stringify({ ...s, connectedAt: new Date().toISOString() }, null, 2));
   chmodSync(FILE, 0o600);
 }
+
+// How the connected key did on its last real report. If it fails, the report is written with the
+// Claude login instead (see investigate.ts), and the page says so.
+export const aiHealth: { lastOkAt?: string; lastFailAt?: string; lastError?: string } = {};
 
 // What the page may see: never the key itself.
 export function publicAiStatus() {
@@ -45,6 +50,7 @@ export function publicAiStatus() {
     keyEnd: s.key ? s.key.slice(-4) : null,
     baseUrl: s.provider === "compatible" ? s.baseUrl ?? null : null,
     connectedAt: s.connectedAt ?? null,
+    health: { ...aiHealth },
     providers: Object.entries(PROVIDERS).map(([id, p]) => ({ id, label: p.label, needsKey: p.needsKey, defaultModel: p.defaultModel ?? "", keyHelp: p.keyHelp ?? "" })),
   };
 }

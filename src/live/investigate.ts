@@ -8,7 +8,7 @@
 // Safety: the AI gets only text (the events around the stop). It has NO tools: it cannot run
 // commands, read files, browse, or write anything. Our server stores its answer.
 import { spawn } from "node:child_process";
-import { askProvider, loadAiSettings } from "./ai-providers.ts";
+import { askProvider, loadAiSettings, aiHealth } from "./ai-providers.ts";
 import { readdirSync, existsSync, mkdtempSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
@@ -23,6 +23,7 @@ export interface Investigation {
   key_events: { line: number }[];
   case_reasoning: string;
   case_conclusion: string;
+  analyzer?: string; // set only when the connected key failed and the Claude login stepped in
 }
 
 // Clock time on this Mac (same as the page shows), e.g. "05:17:56.42". The AI sees these, not UTC.
@@ -150,7 +151,19 @@ export async function investigate(machineName: string, contextLines: string[], t
   const prompt = buildPrompt(machineName, contextLines, stopClock);
   // A shop's own connected AI ("Connect your AI" on the page) comes first.
   const connected = loadAiSettings();
-  if (connected.provider !== "claude-login") return parseAnswer(await askProvider(connected, prompt, timeoutMs));
+  if (connected.provider !== "claude-login") {
+    try {
+      const answer = parseAnswer(await askProvider(connected, prompt, timeoutMs));
+      aiHealth.lastOkAt = new Date().toISOString(); delete aiHealth.lastError;
+      return answer;
+    } catch (e) {
+      // The shop's key didn't work this time (wrong key, no credit, provider down): fall back to the
+      // Claude login on this Mac so the report still arrives, and remember why for the Connect AI page.
+      aiHealth.lastFailAt = new Date().toISOString(); aiHealth.lastError = (e as Error).message;
+      console.error("Connected AI failed, using the Claude login instead:", aiHealth.lastError);
+      return { ...(await runClaudeCode(prompt, timeoutMs)), analyzer: "claude-code (your key failed, so the Claude login wrote this)" };
+    }
+  }
   switch (analyzerName()) {
     case "anthropic-api": return runAnthropicApi(prompt, timeoutMs);
     case "off": throw new Error("AI is switched off (AI_ANALYZER=off).");

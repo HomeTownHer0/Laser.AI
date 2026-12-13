@@ -381,10 +381,11 @@
     <label class="fld" id="fld-base"><span>AI web address</span><input id="ai-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1"></label>
     <label class="fld"><span>Model</span><input id="ai-model" type="text" autocomplete="off" spellcheck="false"></label>
   </div>
+  <p id="ai-health" class="ev-note" hidden></p>
   <p id="ai-msg" class="ai-msg"></p>
   <div class="ai-actions">
     <button class="btn ghost" id="ai-default" type="button">Use my Claude login</button>
-    <button class="btn primary" id="ai-save" type="button">Connect</button>
+    <span style="display:flex;gap:8px"><button class="btn ghost" id="ai-test" type="button">Test key</button><button class="btn primary" id="ai-save" type="button">Connect</button></span>
   </div>
 </div></div>
 
@@ -668,8 +669,10 @@ async function loadAi() {
   const pill = $("#ai-connect");
   if (!aiStatus) { pill.className = "ai-pill"; pill.textContent = "Connect AI ➜"; return; }
   const name = aiStatus.provider === "claude-login" ? "Claude" : aiStatus.label.replace(/ \(.*\)$/, "");
+  const h = aiStatus.health ?? {};
+  const failing = h.lastFailAt && (!h.lastOkAt || h.lastFailAt > h.lastOkAt);
   pill.className = "ai-pill on";
-  pill.textContent = `AI: ${name} ✓`;
+  pill.textContent = failing ? `AI: ${name} ⚠` : `AI: ${name} ✓`;
   pill.title = aiStatus.keyEnd ? `Your key …${aiStatus.keyEnd}. Click to change.` : "Using the Claude login on this Mac. Click to change.";
 }
 function drawAiPanel() {
@@ -682,6 +685,14 @@ function drawAiPanel() {
   $("#ai-help").textContent = p.keyHelp ? `Get a key at ${p.keyHelp}.` : "";
   if (!$("#ai-model").dataset.touched) $("#ai-model").value = aiPick === aiStatus.provider && aiStatus.model ? aiStatus.model : p.defaultModel;
   $("#ai-save").textContent = p.needsKey ? "Connect" : "Use this";
+  $("#ai-test").hidden = !p.needsKey;
+  // How the connected key did on the last report. If it failed, the Claude login wrote the report instead.
+  const h = aiStatus.health ?? {}, hp = $("#ai-health");
+  const failing = h.lastFailAt && (!h.lastOkAt || h.lastFailAt > h.lastOkAt);
+  hp.hidden = aiStatus.provider === "claude-login" || !(h.lastOkAt || h.lastFailAt);
+  hp.innerHTML = failing
+    ? `<b style="color:var(--warn)">Your key failed on the last report (${wallClock(h.lastFailAt)}):</b> ${esc(h.lastError ?? "")} The Claude login wrote that report instead.`
+    : h.lastOkAt ? `<b style="color:var(--run)">Working.</b> Last report written on your key at ${wallClock(h.lastOkAt)}.` : "";
   $("#ai-default").hidden = aiStatus.provider === "claude-login";
 }
 $("#ai-connect").addEventListener("click", async () => {
@@ -697,11 +708,12 @@ $("#ai-panel").addEventListener("click", (e) => { if (e.target.id === "ai-panel"
 async function sendAi(url, body) {
   const msg = $("#ai-msg");
   msg.className = "ai-msg"; msg.textContent = body?.provider && body.provider !== "claude-login" ? "Testing your key…" : "Saving…";
-  $("#ai-save").disabled = $("#ai-default").disabled = true;
+  $("#ai-save").disabled = $("#ai-default").disabled = $("#ai-test").disabled = true;
   try {
     const r = await fetch(url, { method: "POST", headers: { "X-Laser-Demo": "1", "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || "Could not connect.");
+    if (url === "/api/ai/test") { msg.className = "ai-msg ok"; msg.textContent = "The key works. Press Connect to use it for the reports."; return; }
     $("#ai-key").value = "";
     await loadAi(); drawAiPanel();
     msg.className = "ai-msg ok";
@@ -709,12 +721,16 @@ async function sendAi(url, body) {
   } catch (e) {
     msg.className = "ai-msg err"; msg.textContent = e.message;
   } finally {
-    $("#ai-save").disabled = $("#ai-default").disabled = false;
+    $("#ai-save").disabled = $("#ai-default").disabled = $("#ai-test").disabled = false;
   }
 }
 $("#ai-save").addEventListener("click", () => sendAi("/api/ai/connect",
   { provider: aiPick, key: $("#ai-key").value, model: $("#ai-model").value, baseUrl: $("#ai-base").value }));
 $("#ai-default").addEventListener("click", () => sendAi("/api/ai/disconnect"));
+$("#ai-test").addEventListener("click", () => sendAi("/api/ai/test",
+  { provider: aiPick, key: $("#ai-key").value, model: $("#ai-model").value, baseUrl: $("#ai-base").value }));
+// Keep the pill honest: re-check after each report (a failed key shows ⚠).
+es.addEventListener("stops", () => { clearTimeout(window.__aiPoll); window.__aiPoll = setTimeout(loadAi, 1500); });
 loadAi();
 
 function aiClock(t) {

@@ -35,7 +35,7 @@ createServer((req, res) => {
   } else if (req.url === "/api/ai" && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     res.end(JSON.stringify(publicAiStatus()));
-  } else if (req.method === "POST" && (req.url === "/api/ai/connect" || req.url === "/api/ai/disconnect")) {
+  } else if (req.method === "POST" && (req.url === "/api/ai/connect" || req.url === "/api/ai/disconnect" || req.url === "/api/ai/test")) {
     // "Connect your AI". Only our own page can send this (custom header), and only from this Mac.
     if (req.headers["x-laser-demo"] !== "1") { res.writeHead(403).end("Forbidden"); return; }
     let raw = "";
@@ -50,6 +50,7 @@ createServer((req, res) => {
         if (s.provider === "claude-login") { saveAiSettings(s); return reply(200, publicAiStatus()); }
         if (!s.key) return reply(400, { error: "Paste your key first." });
         await testConnection(s); // only save a key that works
+        if (req.url === "/api/ai/test") return reply(200, { ok: true }); // test only, nothing saved
         saveAiSettings(s);
         reply(200, publicAiStatus());
       } catch (e) {

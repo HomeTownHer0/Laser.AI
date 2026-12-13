@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { supabasePool } from "../supabase.ts";
 import { LiveEngine } from "../live/engine.ts";
 import { OfflineEngine } from "../live/offline-engine.ts";
-import { loadAiSettings, publicAiStatus, saveAiSettings, testConnection, type AiSettings } from "../live/ai-providers.ts";
+import { listModels, loadAiSettings, publicAiStatus, saveAiSettings, testConnection, type AiSettings } from "../live/ai-providers.ts";
 
 const PORT = 4321;
 const PAGE = join(import.meta.dirname, "..", "..", "web", "index.html");
@@ -35,7 +35,7 @@ createServer((req, res) => {
   } else if (req.url === "/api/ai" && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     res.end(JSON.stringify(publicAiStatus()));
-  } else if (req.method === "POST" && (req.url === "/api/ai/connect" || req.url === "/api/ai/disconnect" || req.url === "/api/ai/test" || req.url === "/api/ai/retest")) {
+  } else if (req.method === "POST" && (req.url === "/api/ai/connect" || req.url === "/api/ai/disconnect" || req.url === "/api/ai/test" || req.url === "/api/ai/retest" || req.url === "/api/ai/models")) {
     // "Connect your AI". Only our own page can send this (custom header), and only from this Mac.
     if (req.headers["x-laser-demo"] !== "1") { res.writeHead(403).end("Forbidden"); return; }
     let raw = "";
@@ -43,10 +43,10 @@ createServer((req, res) => {
     req.on("end", async () => {
       const reply = (code: number, body: unknown) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
       try {
-        if (req.url === "/api/ai/disconnect") { saveAiSettings({ provider: "claude-login" }); return reply(200, publicAiStatus()); }
+        if (req.url === "/api/ai/disconnect") { saveAiSettings({ provider: "none" }); return reply(200, publicAiStatus()); } // like a wallet: nothing connected until they pick one
         if (req.url === "/api/ai/retest") { // test the key already saved on this Mac (the page never has it)
           const saved = loadAiSettings();
-          if (saved.provider === "claude-login") return reply(400, { error: "No key connected." });
+          if (saved.provider === "claude-login" || saved.provider === "none") return reply(400, { error: "No key connected." });
           await testConnection(saved);
           return reply(200, { ok: true });
         }
@@ -55,6 +55,7 @@ createServer((req, res) => {
           baseUrl: String(b.baseUrl ?? "").trim() || undefined };
         if (s.provider === "claude-login") { saveAiSettings(s); return reply(200, publicAiStatus()); }
         if (!s.key) return reply(400, { error: "Paste your key first." });
+        if (req.url === "/api/ai/models") return reply(200, { models: await listModels(s) }); // read only, nothing saved
         await testConnection(s); // only save a key that works
         if (req.url === "/api/ai/test") return reply(200, { ok: true }); // test only, nothing saved
         saveAiSettings(s);

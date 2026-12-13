@@ -311,53 +311,67 @@
   @media (max-width: 1000px) { .side { position: static; } .hero { display: block; } }
 
   /* Connect your AI: pill + slide-out panel */
-  .ai-pill { display: inline-flex; align-items: center; gap: 8px; }
-  .ai-pill.on { background: rgba(255,255,255,.06); color: var(--text); border: 1px solid rgba(255,255,255,.14); }
-  .ai-pill .pdot { width: 8px; height: 8px; border-radius: 50%; background: var(--run); box-shadow: 0 0 8px var(--run); }
-  .ai-pill .pdot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .ai-pill { display: inline-flex; align-items: center; gap: 10px; }
+  .ai-pill.on { background: #15131f; color: var(--text); border: 2px solid rgba(155,123,255,.55); padding: 5px 14px 5px 6px; font-size: 15px; }
+  .ai-pill.on:hover, .ai-pill.on:focus-visible { border-color: #9b7bff; filter: none; }
+  .ai-pill.on.warn { border-color: var(--warn); }
+  .ai-pill .plogo { width: 30px; height: 30px; border-radius: 50%; background: #221f2e; display: flex; align-items: center; justify-content: center; }
+  .ai-pill .plogo svg { width: 18px; height: 18px; }
   .ai-pill .chev { opacity: .6; font-size: 11px; }
-  .ai-pill code { font-family: "SF Mono", ui-monospace, Menlo, monospace; color: var(--muted); font-weight: 500; }
+  .ai-pill code { font-family: inherit; color: var(--text); font-weight: 700; }
   .shade { background: rgba(3,3,5,.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-  .aid { width: min(520px, 100vw); padding: 26px 26px 30px; }
+  .aid { width: min(560px, 100vw); padding: 30px 30px 34px; overflow-y: auto; }
   .aid h2 { margin: 0 0 4px; font-size: 22px; }
   .aid .sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
-  .aid h5 { text-transform: none; letter-spacing: 0; font-size: 16px; color: var(--text); font-weight: 700; margin: 20px 0 10px; }
-  .opt { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; color: inherit; font: inherit; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);
-    border-radius: 18px; padding: 22px 20px; margin-bottom: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
-  .opt:hover { border-color: rgba(155,123,255,.5); background: rgba(155,123,255,.08); }
-  .opt b { display: block; font-size: 18px; } .opt small { color: var(--muted); font-size: 14px; }
-  .ico { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex: none; background: #1b1826; border: 1px solid rgba(255,255,255,.08); }
-  .rec { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--run); background: rgba(46,230,160,.12); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
-  .more { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; }
-  .more::before, .more::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-  .more button { background: none; border: 1px solid rgba(255,255,255,.14); color: var(--text); font: inherit; font-weight: 600; font-size: 14px; border-radius: 10px; padding: 7px 14px; cursor: pointer; }
-  .more button:hover { border-color: #9b7bff; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .grid2 .opt { margin: 0; padding: 14px; border-radius: 14px; }
-  .grid2 .opt b { font-size: 15px; } .grid2 .opt small { font-size: 12px; }
-  .grid2 .ico { width: 38px; height: 38px; border-radius: 10px; }
+  .aid.list { padding-top: 30px; }
+  .ctitle { font-size: 40px; font-weight: 800; letter-spacing: -.02em; margin: 0 0 22px; line-height: 1.1; }
+  .aid.list .x { top: 34px; right: 28px; }
+  /* Big option cards (like the wallet list) */
+  .big { display: flex; align-items: center; gap: 22px; width: 100%; text-align: left; color: inherit; font: inherit; background: #1a1724; border: 1px solid transparent;
+    border-radius: 18px; padding: 38px 28px; margin-bottom: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .big:hover { background: #211d2e; border-color: rgba(155,123,255,.35); }
+  .big b { display: block; font-size: 22px; letter-spacing: -.01em; } .big small { display: block; color: var(--muted); font-size: 16px; margin-top: 2px; }
+  .big .ico { width: 58px; height: 58px; border-radius: 16px; }
+  .ico { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex: none; background: #24202f; }
+  .ico svg { width: 58%; height: 58%; }
+  .rec { margin-left: auto; font-size: 14px; font-weight: 700; color: var(--run); background: rgba(46,230,160,.12); border-radius: 999px; padding: 7px 14px; white-space: nowrap; }
+  .lbl2 { font-size: 18px; font-weight: 700; margin: 26px 0 12px; }
+  .tile { display: inline-flex; flex-direction: column; align-items: center; gap: 12px; min-width: 132px; background: #1a1724; border: 1px solid transparent; border-radius: 16px; padding: 22px 18px 18px; color: inherit; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+  .tile:hover { background: #211d2e; border-color: rgba(155,123,255,.35); }
+  .tile .ico { width: 44px; height: 44px; border-radius: 12px; }
+  .more { display: flex; align-items: center; gap: 14px; margin: 26px 0 22px; }
+  .more::before, .more::after { content: ""; flex: 1; height: 1px; background: rgba(255,255,255,.09); }
+  .more button { background: none; border: 2px solid transparent; color: var(--muted); font: inherit; font-weight: 700; font-size: 18px; border-radius: 6px; padding: 2px 6px; cursor: pointer; }
+  .more button:hover { color: var(--text); }
+  .more button:focus-visible { outline: none; border-color: #9b7bff; color: var(--text); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .gopt { display: flex; align-items: center; gap: 16px; text-align: left; color: inherit; font: inherit; background: #1a1724; border: 1px solid transparent; border-radius: 14px; padding: 16px 18px; min-height: 76px; cursor: pointer; }
+  .gopt:hover { background: #211d2e; border-color: rgba(155,123,255,.35); }
+  .gopt b { display: block; font-size: 18px; } .gopt small { display: block; color: var(--muted); font-size: 14px; }
+  .gopt .ico { width: 44px; height: 44px; border-radius: 50%; }
   .back { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; padding: 0; margin-bottom: 14px; }
   .back:hover { color: var(--text); }
   .khead { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
-  .khead.big { margin: 10px 0 14px; } .khead.big b { font-size: 28px; letter-spacing: -.02em; display: block; line-height: 1.1; } .khead.big small { color: var(--muted); font-size: 14px; }
-  .hint { color: var(--muted); font-size: 13px; margin: -4px 0 14px; }
-  .aid .fld input { background: rgba(0,0,0,.35); }
+  .hint { color: var(--muted); font-size: 13px; margin: -4px 0 18px; }
+  .hint a { color: #c3b2ff; text-decoration: underline; }
+  .aid .fld input, .aid .fld select { background: rgba(0,0,0,.35); }
+  .aid .fld select { width: 100%; font: inherit; font-size: 15px; color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 12px 40px 12px 12px; appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a19cb3' stroke-width='1.8'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; cursor: pointer; }
+  .aid .fld select:focus { outline: none; border-color: #9b7bff; }
+  .aid .fld select option { background: #15131f; color: var(--text); }
   .btns { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
-  .btns.left { justify-content: flex-start; }
   .btns .btn { white-space: nowrap; }
-  .who { color: var(--muted); font-size: 13px; font-family: "SF Mono", ui-monospace, Menlo, monospace; }
-  .warnbox { background: rgba(255,178,36,.08); border: 1px solid rgba(255,178,36,.35); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: #f3dcb0; margin-bottom: 14px; }
-  .tabs2 { display: flex; border-bottom: 1px solid var(--line); margin: 4px -26px 16px; }
-  .tabs2 button { flex: 1; background: none; border: 0; color: var(--muted); font: inherit; font-weight: 600; font-size: 16px; padding: 12px; cursor: pointer; border-bottom: 2px solid transparent; }
-  .tabs2 button.on { color: var(--text); border-bottom-color: #9b7bff; }
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .sc { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); border-radius: 14px; padding: 14px; }
-  .sc span { display: block; color: var(--muted); font-size: 13px; } .sc b { font-size: 20px; font-family: "SF Mono", ui-monospace, Menlo, monospace; }
-  .sc.wide { grid-column: 1 / -1; } .sc.wide b { font-size: 15px; font-family: inherit; }
-  .act { list-style: none; margin: 0; padding: 0; }
-  .act li { display: grid; grid-template-columns: 76px 1fr auto; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
-  .act time { color: var(--muted); font-family: "SF Mono", ui-monospace, Menlo, monospace; }
-  .act i { font-style: normal; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 9px; color: var(--t); background: color-mix(in srgb, var(--t) 15%, transparent); white-space: nowrap; }
+  /* Connected view (like the wallet's account view) */
+  .acct { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 600; color: var(--text); padding-right: 40px; min-height: 30px; }
+  .acct .ico { width: 30px; height: 30px; border-radius: 50%; }
+  .acct small { color: var(--muted); font-size: 15px; font-weight: 500; }
+  .arow { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 22px 0 8px; flex-wrap: wrap; }
+  .arow b { display: block; font-size: 40px; letter-spacing: -.02em; line-height: 1.05; } .arow small { display: block; color: var(--muted); font-size: 17px; margin-top: 6px; }
+  .rbtns { display: flex; gap: 10px; }
+  .rbtn { display: inline-flex; align-items: center; gap: 8px; background: none; border: 1px solid rgba(255,255,255,.16); color: var(--text); font: inherit; font-size: 16px; font-weight: 500; border-radius: 999px; padding: 11px 20px; cursor: pointer; white-space: nowrap; }
+  .rbtn:hover { border-color: #9b7bff; }
+  .rbtn.out:hover { border-color: var(--fault); color: #ffb4b4; }
+  .warnbox { background: rgba(255,178,36,.08); border: 1px solid rgba(255,178,36,.35); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: #f3dcb0; margin-top: 16px; }
   .empty2 { color: var(--faint); text-align: center; padding: 40px 0; }
 </style>
 </head>
@@ -701,7 +715,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeEve
 
 // ---------- Connect your AI: pill in the top bar + slide-out panel (works like connecting a wallet) ----------
 // The page never sees a key: only the AI's name, the model and the key's last 4 characters.
-let aiStatus = null, aiView = null, aiTab = "status", aiMore = false;
+let aiStatus = null, aiView = null, aiMore = false;
 const LOGO = {
   claude: `<svg viewBox="0 0 40 40" width="26" height="26"><g stroke="#d97757" stroke-width="3.4" stroke-linecap="round">${[0, 30, 60, 90, 120, 150].map((a) => `<line x1="20" y1="6" x2="20" y2="34" transform="rotate(${a} 20 20)"/>`).join("")}</g></svg>`,
   openai: `<svg viewBox="0 0 40 40" width="26" height="26"><g fill="none" stroke="#fff" stroke-width="2.6">${[0, 60, 120].map((a) => `<ellipse cx="20" cy="20" rx="13" ry="6" transform="rotate(${a} 20 20)"/>`).join("")}</g></svg>`,
@@ -720,17 +734,18 @@ const failingNow = () => { const h = aiStatus?.health ?? {}; return !!(h.lastFai
 async function loadAi() {
   aiStatus = await fetch("/api/ai").then((r) => r.json()).catch(() => null);
   const pill = $("#ai-connect");
-  if (!aiStatus) { pill.className = "ai-pill"; pill.textContent = "Connect AI"; return; }
-  pill.className = "ai-pill on";
-  pill.innerHTML = `<span class="pdot${failingNow() ? " warn" : ""}"></span>${esc(SHORT[aiStatus.provider] ?? aiStatus.label)}${aiStatus.keyEnd ? ` <code>…${esc(aiStatus.keyEnd)}</code>` : ""}<span class="chev">▾</span>`;
+  if (!aiStatus || aiStatus.provider === "none") { pill.className = "ai-pill"; pill.textContent = "Connect AI"; if (aiStatus && $("#ai-drawer").classList.contains("open")) drawAi(); return; }
+  pill.className = `ai-pill on${failingNow() ? " warn" : ""}`;
+  pill.innerHTML = `<span class="plogo">${LOGO[aiStatus.provider] ?? LOGO.compatible}</span>${esc(SHORT[aiStatus.provider] ?? aiStatus.label)}${aiStatus.keyEnd ? ` <code>…${esc(aiStatus.keyEnd)}</code>` : ""}<span class="chev">⌄</span>`;
   pill.title = failingNow() ? "Your key failed on the last report. Click for details." : "Click to see or change which AI writes the reports.";
   if ($("#ai-drawer").classList.contains("open")) drawAi();
 }
-function openAi() { aiView = null; drawAi(); $("#ai-drawer").classList.add("open"); $("#ai-shade").classList.add("open"); }
+function openAi() { aiView = aiStatus?.provider === "none" ? "list" : null; drawAi(); $("#ai-drawer").classList.add("open"); $("#ai-shade").classList.add("open"); }
 function closeAi() { $("#ai-drawer").classList.remove("open"); $("#ai-shade").classList.remove("open"); }
 
 function drawAi() {
   const b = $("#ai-body"), st = aiStatus;
+  $("#ai-drawer").classList.toggle("list", aiView === "list");
   if (!st) { b.innerHTML = `<h2>Connect your AI</h2><p class="sub">The demo server isn't answering. Is it running?</p>`; return; }
   const p = (id) => st.providers.find((x) => x.id === id);
   // 1) Pasting a key for one AI
@@ -741,43 +756,64 @@ function drawAi() {
       <div class="khead"><span class="ico logo">${LOGO[aiView]}</span><h2>${esc(SHORT[aiView])}</h2></div>
       <p class="sub">Reports run on your own account. The key stays on this Mac and is never shown again in full.</p>
       <label class="fld"><span>API KEY</span><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label>
-      ${x.keyHelp ? `<p class="hint">Get a key at ${esc(x.keyHelp)}.</p>` : ""}
+      ${x.keyHelp ? `<p class="hint">Get a key at ${x.keyHelp.replace(/^([a-z0-9.-]+\.[a-z]{2,})/i, (d) => `<a href="https://${d}" target="_blank" rel="noopener">${esc(d)}</a>`).replace(/ → (.*)$/, (m, r) => ` → ${esc(r)}`)}.</p>` : ""}
       ${aiView === "compatible" ? `<label class="fld"><span>AI WEB ADDRESS</span><input id="ai-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1" value="${esc(st.baseUrl ?? "")}"></label>` : ""}
-      <label class="fld"><span>MODEL</span><input id="ai-model" type="text" autocomplete="off" spellcheck="false" value="${esc(model ?? "")}"></label>
+      <label class="fld"><span>MODEL</span><span id="ai-model-box"></span></label>
+      <p class="hint" id="ai-model-note">${aiView === "compatible" ? "Type the model name, or paste your key and address to pick from a list." : "Paste your key to see every model your account can use."}</p>
       <p class="ai-msg" id="ai-msg"></p>
       <div class="btns"><button class="btn ghost" data-ai="test" type="button">Test key</button><button class="btn primary" data-ai="connect" type="button">Connect</button></div>`;
+    fillModels(aiView === "compatible" ? null : (STARTER[aiView] ?? [{ id: x.defaultModel, name: x.defaultModel }]), model, x.defaultModel);
+    let t; const ask = () => { clearTimeout(t); t = setTimeout(() => loadModels(aiView, x.defaultModel), 600); };
+    $("#ai-key").addEventListener("input", ask); $("#ai-base")?.addEventListener("input", ask);
     setTimeout(() => $("#ai-key")?.focus(), 250);
     return;
   }
   // 2) All the ways to connect
   if (aiView === "list") {
-    const opt = (id, sub, extra = "") => `<button class="opt" data-ai-pick="${id}" type="button"><span class="ico logo">${LOGO[id]}</span><div><b>${esc(SHORT[id])}</b><small>${sub}</small></div>${extra}</button>`;
-    b.innerHTML = `<h2>Connect your AI</h2><p class="sub">Pick the AI that writes the stop reports.</p>
-      ${opt("claude-login", "Your Claude subscription on this Mac. No key needed.", `<span class="rec">Recommended</span>`)}
-      <h5>With your own key</h5>
-      ${opt("anthropic", "Runs on your own API credits. About 1 to 2 cents a report.")}
+    const onKey = st.provider !== "claude-login";
+    b.innerHTML = `<h1 class="ctitle">Connect</h1>
+      <button class="big" data-ai-pick="claude-login" type="button"><span class="ico">${LOGO.claude}</span><div><b>Claude login</b><small>Your Claude plan on this Mac. No key needed.</small></div><span class="rec">Recommended</span></button>
+      <button class="big" data-ai-pick="anthropic" type="button"><span class="ico">${LOGO.claude}</span><div><b>Claude API key</b><small>Paste a key. About 1 to 2 cents a report.</small></div></button>
+      ${st.provider !== "none" ? `<div class="lbl2">Connected</div>
+      <button class="tile" data-ai="close" type="button"><span class="ico">${LOGO[st.provider] ?? LOGO.compatible}</span>${esc(SHORT[st.provider] ?? st.label)}</button>` : ""}
       <div class="more"><button data-ai="more" type="button">${aiMore ? "View fewer AIs ⌃" : "View more AIs ⌄"}</button></div>
-      ${aiMore ? `<div class="grid2">${MORE.map((id) => `<button class="opt" data-ai-pick="${id}" type="button"><span class="ico logo">${LOGO[id]}</span><div><b>${esc(SHORT[id])}</b><small>${id === "compatible" ? "Any OpenAI-style service" : "Your own API key"}</small></div></button>`).join("")}</div>` : ""}`;
+      ${aiMore ? `<div class="grid2">${MORE.map((id) => `<button class="gopt" data-ai-pick="${id}" type="button"><span class="ico">${LOGO[id]}</span><div><b>${esc(SHORT[id])}</b>${id === "compatible" ? "<small>Any OpenAI-style AI</small>" : ""}</div></button>`).join("")}</div>` : ""}`;
     return;
   }
   // 3) What's connected now
-  const h = st.health ?? {}, acts = (st.activity ?? []).slice().reverse();
+  const h = st.health ?? {};
   const onKey = st.provider !== "claude-login";
-  const fell = acts.filter((a) => a.fellBack).length;
-  b.innerHTML = `<div class="who">${onKey ? `key …${esc(st.keyEnd ?? "")} · saved on this Mac only` : "no key · your Claude subscription"}</div>
-    <div class="khead big"><span class="ico logo">${LOGO[st.provider] ?? LOGO.compatible}</span><div><b>${esc(SHORT[st.provider] ?? st.label)}</b>
-      <small>${onKey ? `Model ${esc(st.model ?? "default")} · your own credits` : "Writes the reports with your Claude login on this Mac"}</small></div></div>
-    <div class="btns left">${onKey ? `<button class="btn ghost" data-ai="retest" type="button">Test key</button>` : ""}<button class="btn ghost" data-ai="list" type="button">Switch AI</button>${onKey ? `<button class="btn ghost" data-ai="disconnect" type="button">Disconnect</button>` : ""}</div>
+  b.innerHTML = `<div class="acct"><span class="ico">${LOGO[st.provider] ?? LOGO.compatible}</span>${onKey ? `Key …${esc(st.keyEnd ?? "")} <small>· saved on this Mac only</small>` : "No key needed"}</div>
+    <div class="arow"><div><b>${esc(SHORT[st.provider] ?? st.label)}</b><small>${onKey ? `Model ${esc(st.model ?? "default")}` : "Writes the reports"}</small></div>
+      <div class="rbtns">${onKey ? `<button class="rbtn" data-ai="retest" type="button">Test key</button>` : ""}<button class="rbtn" data-ai="list" type="button">⇄ Switch AI</button><button class="rbtn out" data-ai="disconnect" type="button">⏻ Disconnect</button></div></div>
     <p class="ai-msg" id="ai-msg"></p>
-    ${failingNow() ? `<div class="warnbox"><b>Your key failed on the last report (${wallClock(h.lastFailAt)}).</b> ${esc(h.lastError ?? "")} The Claude login wrote that report instead.</div>` : ""}
-    <div class="tabs2"><button data-ai-tab="status" class="${aiTab === "status" ? "on" : ""}" type="button">Status</button><button data-ai-tab="activity" class="${aiTab === "activity" ? "on" : ""}" type="button">Activity (${acts.length})</button></div>
-    ${aiTab === "status" ? `<div class="cards">
-        <div class="sc"><span>Reports this session</span><b>${acts.length}</b></div>
-        <div class="sc"><span>${onKey ? "Fell back to the login" : "Written by the login"}</span><b>${onKey ? fell : acts.length}</b></div>
-        <div class="sc wide"><span>If ${onKey ? "your key" : "the login"} fails</span><b>${onKey ? "Your Claude login writes the report instead, so it still arrives, and this button turns amber." : "The report box says the AI wasn't reachable and shows the code's own cause."}</b></div>
-      </div>`
-      : acts.length ? `<ul class="act">${acts.map((a) => `<li><time>${wallClock(a.at)}</time><span>${esc(a.machine)}</span><i style="--t:${a.fellBack ? "var(--warn)" : "var(--run)"}">${a.fellBack ? "Fell back to login" : esc(a.by)}</i></li>`).join("")}</ul>`
-      : `<div class="empty2">No reports yet. Press Start demo.</div>`}`;
+    ${failingNow() ? `<div class="warnbox"><b>Your key failed on the last report (${wallClock(h.lastFailAt)}).</b> ${esc(h.lastError ?? "")} The Claude login wrote that report instead.</div>` : ""}`;
+}
+
+// Model dropdown: a short starter list, then the AI's own current list as soon as a key is pasted.
+const STARTER = {
+  anthropic: [{ id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" }, { id: "claude-opus-5-5", name: "Claude Opus 5.5" }, { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" }, { id: "claude-fable-5-2", name: "Claude Fable 5.2" }],
+};
+const TAG = { "claude-sonnet-5-5": "Recommended, fast", "claude-opus-5-5": "smartest, costs more", "claude-haiku-5-5": "fastest, cheapest", "claude-fable-5-2": "most capable, costs most" };
+function fillModels(list, chosen, def) {
+  const box = $("#ai-model-box"); if (!box) return;
+  if (!list || !list.length) { box.innerHTML = `<input id="ai-model" type="text" autocomplete="off" spellcheck="false" value="${esc(chosen ?? "")}">`; return; }
+  const ids = list.map((m) => m.id);
+  const sorted = ids.includes(def) ? [list.find((m) => m.id === def), ...list.filter((m) => m.id !== def)] : list;
+  const pick = ids.includes(chosen) ? chosen : ids.includes(def) ? def : ids[0];
+  box.innerHTML = `<select id="ai-model">${sorted.map((m) => `<option value="${esc(m.id)}"${m.id === pick ? " selected" : ""}>${esc(m.name)}${TAG[m.id] ? ` (${TAG[m.id]})` : m.id === def ? " (Recommended)" : ""}</option>`).join("")}</select>`;
+}
+async function loadModels(provider, def) {
+  const key = $("#ai-key")?.value.trim(), note = $("#ai-model-note");
+  if (!key || key.length < 12 || !note) return;
+  note.textContent = "Getting the models your account can use…";
+  try {
+    const { models } = await aiPost("/api/ai/models", { provider, key, baseUrl: $("#ai-base")?.value ?? "" });
+    if (aiView !== provider || !$("#ai-model-box")) return;
+    if (!models.length) { note.textContent = "Your account didn't list any models. The one shown will be used."; return; }
+    fillModels(models, $("#ai-model")?.value, def);
+    note.textContent = `Showing the ${models.length} model${models.length === 1 ? "" : "s"} your account can use right now.`;
+  } catch (err) { if (note) note.textContent = /accept the key/.test(err.message) ? "That key didn't work. Check that you copied all of it." : `${err.message} The model shown will be used.`; }
 }
 
 async function aiPost(url, body) {
@@ -790,17 +826,16 @@ $("#ai-connect").addEventListener("click", async () => { await loadAi(); openAi(
 $("#ai-close").addEventListener("click", closeAi);
 $("#ai-shade").addEventListener("click", closeAi);
 $("#ai-drawer").addEventListener("click", async (e) => {
-  const tab = e.target.closest("[data-ai-tab]");
-  if (tab) { aiTab = tab.dataset.aiTab; drawAi(); return; }
   const pick = e.target.closest("[data-ai-pick]");
   if (pick) {
-    if (pick.dataset.aiPick === "claude-login") { await aiPost("/api/ai/disconnect").catch(() => {}); aiView = null; await loadAi(); drawAi(); return; }
+    if (pick.dataset.aiPick === "claude-login") { await aiPost("/api/ai/connect", { provider: "claude-login" }).catch(() => {}); aiView = null; await loadAi(); drawAi(); return; }
     aiView = pick.dataset.aiPick; drawAi(); return;
   }
   const a = e.target.closest("[data-ai]")?.dataset.ai;
   if (!a) return;
   const msg = () => $("#ai-msg");
   if (a === "list") { aiView = "list"; drawAi(); }
+  else if (a === "close") { aiView = null; drawAi(); }
   else if (a === "more") { aiMore = !aiMore; drawAi(); }
   else if (a === "test" || a === "connect") {
     const body = { provider: aiView, key: $("#ai-key").value, model: $("#ai-model").value, baseUrl: $("#ai-base")?.value ?? "" };
@@ -809,7 +844,7 @@ $("#ai-drawer").addEventListener("click", async (e) => {
     try {
       await aiPost(a === "test" ? "/api/ai/test" : "/api/ai/connect", body);
       if (a === "test") { msg().className = "ai-msg ok"; msg().textContent = "✓ The key works. Press Connect to use it for the reports."; }
-      else { aiView = null; aiTab = "status"; await loadAi(); drawAi(); msg().className = "ai-msg ok"; msg().textContent = "✓ Key tested and connected. The next reports run on it."; }
+      else { aiView = null; await loadAi(); drawAi(); msg().className = "ai-msg ok"; msg().textContent = "✓ Key tested and connected. The next reports run on it."; }
     } catch (err) { msg().className = "ai-msg err"; msg().textContent = `${err.message} Nothing was saved.`; }
     finally { $("#ai-drawer").querySelectorAll(".btns .btn").forEach((x) => (x.disabled = false)); }
   }
@@ -818,7 +853,7 @@ $("#ai-drawer").addEventListener("click", async (e) => {
     try { await aiPost("/api/ai/retest"); msg().className = "ai-msg ok"; msg().textContent = `✓ Key still works (${wallClock(new Date())}).`; }
     catch (err) { msg().className = "ai-msg err"; msg().textContent = err.message; }
   }
-  else if (a === "disconnect") { await aiPost("/api/ai/disconnect").catch(() => {}); await loadAi(); drawAi(); msg().className = "ai-msg ok"; msg().textContent = "Key removed from this Mac. Reports use your Claude login again."; }
+  else if (a === "disconnect") { await aiPost("/api/ai/disconnect").catch(() => {}); await loadAi(); closeAi(); }
 });
 // Keep the pill honest: re-check after each report (a failed key turns it amber).
 es.addEventListener("stops", () => { clearTimeout(window.__aiPoll); window.__aiPoll = setTimeout(loadAi, 1500); });

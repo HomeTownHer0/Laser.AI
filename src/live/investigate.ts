@@ -151,6 +151,7 @@ export async function investigate(machineName: string, contextLines: string[], t
   const prompt = buildPrompt(machineName, contextLines, stopClock);
   // A shop's own connected AI ("Connect your AI" on the page) comes first.
   const connected = loadAiSettings();
+  if (connected.provider === "none") throw new Error("No AI is connected. Press Connect AI at the top right to pick one.");
   if (connected.provider !== "claude-login") {
     try {
       const answer = parseAnswer(await askProvider(connected, prompt, timeoutMs));

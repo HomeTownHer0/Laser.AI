@@ -11,12 +11,13 @@
 import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-export type Provider = "claude-login" | "anthropic" | "openai" | "gemini" | "xai" | "mistral" | "deepseek" | "perplexity" | "compatible";
+export type Provider = "none" | "claude-login" | "anthropic" | "openai" | "gemini" | "xai" | "mistral" | "deepseek" | "perplexity" | "compatible";
 export interface AiSettings { provider: Provider; key?: string; model?: string; baseUrl?: string; connectedAt?: string }
 
 const FILE = join(import.meta.dirname, "..", "..", "data", "ai-settings.json");
 
 export const PROVIDERS: Record<Provider, { label: string; needsKey: boolean; defaultModel?: string; keyHelp?: string }> = {
+  none: { label: "No AI connected", needsKey: false },
   "claude-login": { label: "Claude (your Claude login on this Mac)", needsKey: false },
   anthropic: { label: "Claude API", needsKey: true, defaultModel: "claude-sonnet-5-5", keyHelp: "console.anthropic.com → API keys" },
   openai: { label: "ChatGPT (OpenAI API)", needsKey: true, defaultModel: "gpt-6.2-sol", keyHelp: "platform.openai.com → API keys" },
@@ -129,4 +130,36 @@ export async function askProvider(s: AiSettings, prompt: string, timeoutMs: numb
 export async function testConnection(s: AiSettings): Promise<void> {
   const text = await askProvider(s, "Reply with the single word OK.", 30_000);
   if (!text.trim()) throw new Error("The AI answered with nothing.");
+}
+
+// The models this key can use right now, straight from the AI's own list, so the page's dropdown
+// is always current. Only models that can write text are kept.
+export async function listModels(s: AiSettings): Promise<{ id: string; name: string }[]> {
+  if (!s.key) throw new Error("Paste your key first.");
+  const signal = AbortSignal.timeout(15_000);
+  const get = async (url: string, headers: Record<string, string>) => {
+    const res = await fetch(url, { signal, headers });
+    const body: any = await res.json().catch(() => ({}));
+    if (res.status === 401 || res.status === 403) throw new Error("The AI did not accept the key.");
+    if (!res.ok) throw new Error(`Could not get the model list (${res.status}).`);
+    return body;
+  };
+  if (s.provider === "anthropic") {
+    const b = await get("https://api.anthropic.com/v1/models?limit=100", { "x-api-key": s.key, "anthropic-version": "2023-06-01" });
+    return (b.data ?? []).map((m: any) => ({ id: m.id, name: m.display_name ?? m.id }));
+  }
+  if (s.provider === "gemini") {
+    const b = await get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { "x-goog-api-key": s.key });
+    return (b.models ?? []).filter((m: any) => (m.supportedGenerationMethods ?? []).includes("generateContent") && /gemini/i.test(m.name))
+      .map((m: any) => ({ id: String(m.name).replace(/^models\//, ""), name: m.displayName ?? m.name }));
+  }
+  if (OPENAI_STYLE[s.provider] || s.provider === "compatible") {
+    const base = OPENAI_STYLE[s.provider]?.base ?? String(s.baseUrl ?? "").replace(/\/+$/, "");
+    if (!/^https?:\/\//.test(base)) throw new Error("Enter the AI's web address first.");
+    const b = await get(`${base}/models`, { authorization: `Bearer ${s.key}` });
+    const skip = /embed|whisper|tts|dall-e|image|audio|realtime|transcribe|moderation|search|vision-preview|instruct/i;
+    return (b.data ?? []).map((m: any) => String(m.id)).filter((id: string) => !skip.test(id))
+      .sort((a: string, z: string) => z.localeCompare(a)).map((id: string) => ({ id, name: id }));
+  }
+  throw new Error("This AI has no model list.");
 }

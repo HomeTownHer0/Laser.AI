@@ -267,7 +267,7 @@
   .mname small { color: var(--muted); font-weight: 500; font-size: 13px; }
   .feed-head i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mc); margin-right: 6px; }
   .mrow { background: rgba(255,255,255,.035); border-left: 3px solid var(--mc, transparent); }
-  .g b, .chain time, .feed li time, .srow time { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: .95em; letter-spacing: -.01em; }
+  .g b, .chain time, .feed li time { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: .95em; letter-spacing: -.01em; }
   .g b { font-size: 20px; color: transparent; background: var(--g); -webkit-background-clip: text; background-clip: text; }
   .why { border-color: rgba(155,123,255,.45); color: #c3b2ff; }
   .feed li.key { background: rgba(139,61,255,.16); border-left-color: #9b7bff; }
@@ -295,15 +295,6 @@
   .wire i { position: absolute; left: 0; width: 2px; height: 12px; top: -12px; background: linear-gradient(#9945ff, #19e3b1); box-shadow: 0 0 8px #9b7bff; animation: drop 1.4s linear infinite; }
   @keyframes drop { to { top: 22px; } }
 
-  /* Stops page */
-  .stops h3 { margin: 4px 4px 12px; font-size: 18px; }
-  .srow { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; color: inherit; background: rgba(255,255,255,.035);
-    border: 0; border-left: 3px solid var(--mc); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; font: inherit; }
-  .srow:hover { filter: brightness(1.15); }
-  .srow time { color: var(--muted); }
-  .srow small { display: block; color: var(--muted); font-size: 13px; }
-  .srow .dn { font-size: 13px; color: var(--fault); font-weight: 700; text-align: right; white-space: nowrap; }
-
   /* Why it stopped: ALARM / WARNING / INFO tags */
   .drawer { background: rgba(14,12,22,.96); backdrop-filter: blur(18px); }
   .fact { border-left: 0; }
@@ -326,7 +317,6 @@
   <div class="brand"><i></i>Laser Data</div>
   <div class="sec open"><button class="grp" type="button">Watch<i class="chev">›</i></button><div class="sub"><div>
     <button class="nav on" type="button" id="nav-live"><span class="d"></span>Live</button>
-    <button class="nav" type="button" id="nav-stops"><span class="d"></span>Stops<span class="badge" id="stops-badge"></span></button>
   </div></div></div>
   <div class="sec open"><button class="grp" type="button">Machines<span class="mini" id="mach-count">0</span><i class="chev">›</i></button><div class="sub"><div id="nav-machines"></div></div></div>
 </aside>
@@ -352,7 +342,6 @@
         <div class="feeds" id="feeds"></div>
       </div>
       </div>
-      <div class="card stops" id="stops-page" hidden><h3>Stops this run</h3><div id="stops-list"></div></div>
     </div>
     <div class="side">
       <div class="card now">
@@ -468,7 +457,7 @@ es.addEventListener("feed", (e) => {
   setTimeout(reveal, delay);
 })();
 es.addEventListener("pipeline", (e) => { state.pipeline = JSON.parse(e.data); renderPipeline(); });
-es.addEventListener("stops", (e) => { const d = JSON.parse(e.data); state.stops = d.stops; state.investigations = d.investigations; renderStatus(); renderAI(); renderPipeline(); renderDemo(); renderStopsPage(); });
+es.addEventListener("stops", (e) => { const d = JSON.parse(e.data); state.stops = d.stops; state.investigations = d.investigations; renderStatus(); renderAI(); renderPipeline(); renderDemo(); });
 es.addEventListener("investigating", () => { renderAI(); renderDemo(); });
 setInterval(renderPipeline, 1000);
 
@@ -515,37 +504,13 @@ function showView(v) {
     feedEl(m).hidden = !show;
   }
 }
-let page = "live";
-function showPage(p) {
-  page = p;
-  $("#live-page").hidden = p !== "live";
-  $("#stops-page").hidden = p !== "stops";
-  $("#nav-live").classList.toggle("on", p === "live");
-  $("#nav-stops").classList.toggle("on", p === "stops");
-  if (p === "stops") renderStopsPage();
-}
 document.addEventListener("click", (e) => {
   const v = e.target.closest("[data-view]");
-  if (v) { showPage("live"); showView(v.dataset.view); }
+  if (v) showView(v.dataset.view);
   const g = e.target.closest(".grp");
   if (g) g.parentElement.classList.toggle("open");
 });
-$("#nav-live").addEventListener("click", () => { showPage("live"); window.scrollTo({ top: 0, behavior: "smooth" }); });
-// Stops: every fault stop this run, newest first. Click one to open "Why it stopped".
-$("#nav-stops").addEventListener("click", () => { showPage("stops"); window.scrollTo({ top: 0, behavior: "smooth" }); });
-function renderStopsPage() {
-  if (page !== "stops") return;
-  const list = state.stops.filter((s) => s.kind === "fault").slice().reverse();
-  const html = list.length ? list.map((s) => {
-    const m = state.machines.find((x) => x.machine_id === s.machine_id);
-    const inv = state.investigations.find((i) => i.stop_id === s.stop_id && i.status === "done");
-    const what = inv?.headline ? shortCause(inv.headline) + (inv.where_to_look ? " · look at: " + cap(inv.where_to_look) : "") : s.cause?.text ? esc(s.cause.text) + " · report coming…" : "Report coming…";
-    return `<button class="srow" type="button" ${inv ? `data-events="${esc(s.stop_id)}"` : ""} style="--mc:${mcolor(s.machine_id)}"><time>${clock(s.stopped_at)}</time>`
-      + `<div><b>${esc(m?.name ?? s.machine_id)}</b><small>${esc(what)}</small></div><span class="dn">${fmtDuration(Math.round(Number(s.down_seconds) || 0))} down</span></button>`;
-  }).join("") : `<p class="empty">No stops yet. Press Start demo on the Live page.</p>`;
-  const box = $("#stops-list");
-  if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
-}
+$("#nav-live").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
 
 function renderAll() { for (const m of state.machines) renderFeed(m, null); renderStatus(); renderAI(); renderPipeline(); }
 const el = (m) => $(`#m-${CSS.escape(m.machine_id)}`);
@@ -884,8 +849,6 @@ function renderPipeline() {
   const shown = state.demo?.state === "ready" ? 0 : total;
   $("#st-events").textContent = shown ? `${shown.toLocaleString()} machine events collected${live ? ` · live, last ${ago} s ago` : ""}` : "Waiting for Start demo";
   const stops = state.stops.filter((x) => x.kind !== "short pause");
-  const faults = stops.filter((x) => x.kind === "fault").length;
-  $("#stops-badge").textContent = faults ? String(faults) : "";
   const down = stops.reduce((sum, x) => sum + (Number(x.down_seconds) || 0), 0);
   countTo($("#st-down"), Math.round(down), fmtDuration);
   if (state.machines.length) renderStatus();

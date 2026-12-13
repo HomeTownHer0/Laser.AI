@@ -11,7 +11,7 @@
 import { chmodSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-export type Provider = "claude-login" | "anthropic" | "openai" | "gemini" | "compatible";
+export type Provider = "claude-login" | "anthropic" | "openai" | "gemini" | "xai" | "mistral" | "deepseek" | "perplexity" | "compatible";
 export interface AiSettings { provider: Provider; key?: string; model?: string; baseUrl?: string; connectedAt?: string }
 
 const FILE = join(import.meta.dirname, "..", "..", "data", "ai-settings.json");
@@ -21,6 +21,10 @@ export const PROVIDERS: Record<Provider, { label: string; needsKey: boolean; def
   anthropic: { label: "Claude API", needsKey: true, defaultModel: "claude-sonnet-5-5", keyHelp: "console.anthropic.com → API keys" },
   openai: { label: "ChatGPT (OpenAI API)", needsKey: true, defaultModel: "gpt-6.2-sol", keyHelp: "platform.openai.com → API keys" },
   gemini: { label: "Google Gemini", needsKey: true, defaultModel: "gemini-3.6-flash", keyHelp: "aistudio.google.com → Get API key" },
+  xai: { label: "Grok (xAI)", needsKey: true, defaultModel: "grok-4.7", keyHelp: "console.x.ai → API keys" },
+  mistral: { label: "Mistral", needsKey: true, defaultModel: "mistral-large-latest", keyHelp: "console.mistral.ai → API keys" },
+  deepseek: { label: "DeepSeek", needsKey: true, defaultModel: "deepseek-chat", keyHelp: "platform.deepseek.com → API keys" },
+  perplexity: { label: "Perplexity", needsKey: true, defaultModel: "sonar", keyHelp: "perplexity.ai → Settings → API" },
   compatible: { label: "Other AI (OpenAI-compatible)", needsKey: true, keyHelp: "the AI provider's dashboard" },
 };
 
@@ -39,6 +43,21 @@ export function saveAiSettings(s: AiSettings) {
 // How the connected key did on its last real report. If it fails, the report is written with the
 // Claude login instead (see investigate.ts), and the page says so.
 export const aiHealth: { lastOkAt?: string; lastFailAt?: string; lastError?: string } = {};
+// Every report written since the server started: when, which machine, which AI, and whether it fell back.
+export const aiActivity: { at: string; machine: string; by: string; fellBack: boolean }[] = [];
+export function logAiActivity(machine: string, by: string, fellBack: boolean) {
+  aiActivity.push({ at: new Date().toISOString(), machine, by, fellBack });
+  if (aiActivity.length > 50) aiActivity.shift();
+}
+
+// These speak the OpenAI chat format at their own fixed web address (from each provider's docs).
+const OPENAI_STYLE: Partial<Record<Provider, { base: string; who: string }>> = {
+  openai: { base: "https://api.openai.com/v1", who: "OpenAI" },
+  xai: { base: "https://api.x.ai/v1", who: "Grok (xAI)" },
+  mistral: { base: "https://api.mistral.ai/v1", who: "Mistral" },
+  deepseek: { base: "https://api.deepseek.com", who: "DeepSeek" },
+  perplexity: { base: "https://api.perplexity.ai", who: "Perplexity" },
+};
 
 // What the page may see: never the key itself.
 export function publicAiStatus() {
@@ -51,6 +70,7 @@ export function publicAiStatus() {
     baseUrl: s.provider === "compatible" ? s.baseUrl ?? null : null,
     connectedAt: s.connectedAt ?? null,
     health: { ...aiHealth },
+    activity: aiActivity.slice(-20),
     providers: Object.entries(PROVIDERS).map(([id, p]) => ({ id, label: p.label, needsKey: p.needsKey, defaultModel: p.defaultModel ?? "", keyHelp: p.keyHelp ?? "" })),
   };
 }
@@ -78,8 +98,8 @@ export async function askProvider(s: AiSettings, prompt: string, timeoutMs: numb
     return (body.content ?? []).map((c: any) => c.text ?? "").join("");
   }
 
-  if (s.provider === "openai" || s.provider === "compatible") {
-    const base = s.provider === "openai" ? "https://api.openai.com/v1" : String(s.baseUrl ?? "").replace(/\/+$/, "");
+  if (OPENAI_STYLE[s.provider] || s.provider === "compatible") {
+    const base = OPENAI_STYLE[s.provider]?.base ?? String(s.baseUrl ?? "").replace(/\/+$/, "");
     if (!/^https?:\/\//.test(base)) throw new Error("Enter the AI's web address (for example https://api.example.com/v1).");
     const res = await fetch(`${base}/chat/completions`, {
       method: "POST", signal,
@@ -87,7 +107,7 @@ export async function askProvider(s: AiSettings, prompt: string, timeoutMs: numb
       body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }] }),
     });
     const body: any = await res.json().catch(() => ({}));
-    if (!res.ok) throw fail(s.provider === "openai" ? "OpenAI" : "The AI", res, body);
+    if (!res.ok) throw fail(OPENAI_STYLE[s.provider]?.who ?? "The AI", res, body);
     return String(body.choices?.[0]?.message?.content ?? "");
   }
 

@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { supabasePool } from "../supabase.ts";
 import { LiveEngine } from "../live/engine.ts";
 import { OfflineEngine } from "../live/offline-engine.ts";
-import { publicAiStatus, saveAiSettings, testConnection, type AiSettings } from "../live/ai-providers.ts";
+import { loadAiSettings, publicAiStatus, saveAiSettings, testConnection, type AiSettings } from "../live/ai-providers.ts";
 
 const PORT = 4321;
 const PAGE = join(import.meta.dirname, "..", "..", "web", "index.html");
@@ -35,7 +35,7 @@ createServer((req, res) => {
   } else if (req.url === "/api/ai" && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     res.end(JSON.stringify(publicAiStatus()));
-  } else if (req.method === "POST" && (req.url === "/api/ai/connect" || req.url === "/api/ai/disconnect" || req.url === "/api/ai/test")) {
+  } else if (req.method === "POST" && (req.url === "/api/ai/connect" || req.url === "/api/ai/disconnect" || req.url === "/api/ai/test" || req.url === "/api/ai/retest")) {
     // "Connect your AI". Only our own page can send this (custom header), and only from this Mac.
     if (req.headers["x-laser-demo"] !== "1") { res.writeHead(403).end("Forbidden"); return; }
     let raw = "";
@@ -44,6 +44,12 @@ createServer((req, res) => {
       const reply = (code: number, body: unknown) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
       try {
         if (req.url === "/api/ai/disconnect") { saveAiSettings({ provider: "claude-login" }); return reply(200, publicAiStatus()); }
+        if (req.url === "/api/ai/retest") { // test the key already saved on this Mac (the page never has it)
+          const saved = loadAiSettings();
+          if (saved.provider === "claude-login") return reply(400, { error: "No key connected." });
+          await testConnection(saved);
+          return reply(200, { ok: true });
+        }
         const b = JSON.parse(raw || "{}");
         const s: AiSettings = { provider: b.provider, key: String(b.key ?? "").trim(), model: String(b.model ?? "").trim() || undefined,
           baseUrl: String(b.baseUrl ?? "").trim() || undefined };

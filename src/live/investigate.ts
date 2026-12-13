@@ -8,7 +8,7 @@
 // Safety: the AI gets only text (the events around the stop). It has NO tools: it cannot run
 // commands, read files, browse, or write anything. Our server stores its answer.
 import { spawn } from "node:child_process";
-import { askProvider, loadAiSettings, aiHealth } from "./ai-providers.ts";
+import { askProvider, loadAiSettings, aiHealth, logAiActivity, PROVIDERS } from "./ai-providers.ts";
 import { readdirSync, existsSync, mkdtempSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
@@ -155,18 +155,21 @@ export async function investigate(machineName: string, contextLines: string[], t
     try {
       const answer = parseAnswer(await askProvider(connected, prompt, timeoutMs));
       aiHealth.lastOkAt = new Date().toISOString(); delete aiHealth.lastError;
+      logAiActivity(machineName, PROVIDERS[connected.provider]?.label ?? connected.provider, false);
       return answer;
     } catch (e) {
       // The shop's key didn't work this time (wrong key, no credit, provider down): fall back to the
       // Claude login on this Mac so the report still arrives, and remember why for the Connect AI page.
       aiHealth.lastFailAt = new Date().toISOString(); aiHealth.lastError = (e as Error).message;
       console.error("Connected AI failed, using the Claude login instead:", aiHealth.lastError);
-      return { ...(await runClaudeCode(prompt, timeoutMs)), analyzer: "claude-code (your key failed, so the Claude login wrote this)" };
+      const answer = { ...(await runClaudeCode(prompt, timeoutMs)), analyzer: "claude-code (your key failed, so the Claude login wrote this)" };
+      logAiActivity(machineName, "Claude login", true);
+      return answer;
     }
   }
   switch (analyzerName()) {
     case "anthropic-api": return runAnthropicApi(prompt, timeoutMs);
     case "off": throw new Error("AI is switched off (AI_ANALYZER=off).");
-    default: return runClaudeCode(prompt, timeoutMs);
+    default: { const answer = await runClaudeCode(prompt, timeoutMs); logAiActivity(machineName, "Claude login", false); return answer; }
   }
 }

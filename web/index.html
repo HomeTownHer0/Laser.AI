@@ -309,6 +309,56 @@
   .ai-card { background: rgba(14,12,22,.97); }
   @media (prefers-reduced-motion: reduce) { .wire i { animation: none; } }
   @media (max-width: 1000px) { .side { position: static; } .hero { display: block; } }
+
+  /* Connect your AI: pill + slide-out panel */
+  .ai-pill { display: inline-flex; align-items: center; gap: 8px; }
+  .ai-pill.on { background: rgba(255,255,255,.06); color: var(--text); border: 1px solid rgba(255,255,255,.14); }
+  .ai-pill .pdot { width: 8px; height: 8px; border-radius: 50%; background: var(--run); box-shadow: 0 0 8px var(--run); }
+  .ai-pill .pdot.warn { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .ai-pill .chev { opacity: .6; font-size: 11px; }
+  .ai-pill code { font-family: "SF Mono", ui-monospace, Menlo, monospace; color: var(--muted); font-weight: 500; }
+  .shade { background: rgba(3,3,5,.45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .aid { width: min(520px, 100vw); padding: 26px 26px 30px; }
+  .aid h2 { margin: 0 0 4px; font-size: 22px; }
+  .aid .sub { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  .aid h5 { text-transform: none; letter-spacing: 0; font-size: 16px; color: var(--text); font-weight: 700; margin: 20px 0 10px; }
+  .opt { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; color: inherit; font: inherit; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07);
+    border-radius: 18px; padding: 22px 20px; margin-bottom: 12px; cursor: pointer; transition: border-color .15s, background .15s; }
+  .opt:hover { border-color: rgba(155,123,255,.5); background: rgba(155,123,255,.08); }
+  .opt b { display: block; font-size: 18px; } .opt small { color: var(--muted); font-size: 14px; }
+  .ico { width: 50px; height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; flex: none; background: #1b1826; border: 1px solid rgba(255,255,255,.08); }
+  .rec { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--run); background: rgba(46,230,160,.12); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+  .more { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; }
+  .more::before, .more::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .more button { background: none; border: 1px solid rgba(255,255,255,.14); color: var(--text); font: inherit; font-weight: 600; font-size: 14px; border-radius: 10px; padding: 7px 14px; cursor: pointer; }
+  .more button:hover { border-color: #9b7bff; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid2 .opt { margin: 0; padding: 14px; border-radius: 14px; }
+  .grid2 .opt b { font-size: 15px; } .grid2 .opt small { font-size: 12px; }
+  .grid2 .ico { width: 38px; height: 38px; border-radius: 10px; }
+  .back { background: none; border: 0; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; padding: 0; margin-bottom: 14px; }
+  .back:hover { color: var(--text); }
+  .khead { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
+  .khead.big { margin: 10px 0 14px; } .khead.big b { font-size: 28px; letter-spacing: -.02em; display: block; line-height: 1.1; } .khead.big small { color: var(--muted); font-size: 14px; }
+  .hint { color: var(--muted); font-size: 13px; margin: -4px 0 14px; }
+  .aid .fld input { background: rgba(0,0,0,.35); }
+  .btns { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  .btns.left { justify-content: flex-start; }
+  .btns .btn { white-space: nowrap; }
+  .who { color: var(--muted); font-size: 13px; font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+  .warnbox { background: rgba(255,178,36,.08); border: 1px solid rgba(255,178,36,.35); border-radius: 12px; padding: 12px 14px; font-size: 14px; color: #f3dcb0; margin-bottom: 14px; }
+  .tabs2 { display: flex; border-bottom: 1px solid var(--line); margin: 4px -26px 16px; }
+  .tabs2 button { flex: 1; background: none; border: 0; color: var(--muted); font: inherit; font-weight: 600; font-size: 16px; padding: 12px; cursor: pointer; border-bottom: 2px solid transparent; }
+  .tabs2 button.on { color: var(--text); border-bottom-color: #9b7bff; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sc { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.07); border-radius: 14px; padding: 14px; }
+  .sc span { display: block; color: var(--muted); font-size: 13px; } .sc b { font-size: 20px; font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+  .sc.wide { grid-column: 1 / -1; } .sc.wide b { font-size: 15px; font-family: inherit; }
+  .act { list-style: none; margin: 0; padding: 0; }
+  .act li { display: grid; grid-template-columns: 76px 1fr auto; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .act time { color: var(--muted); font-family: "SF Mono", ui-monospace, Menlo, monospace; }
+  .act i { font-style: normal; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 9px; color: var(--t); background: color-mix(in srgb, var(--t) 15%, transparent); white-space: nowrap; }
+  .empty2 { color: var(--faint); text-align: center; padding: 40px 0; }
 </style>
 </head>
 <body>
@@ -325,7 +375,7 @@
   <div class="top">
     <div class="spacer"></div>
     <span class="pill">Read-only to the machines</span>
-    <button class="ai-pill" id="ai-connect" type="button" title="Choose which AI writes the reports">Connect AI ➜</button>
+    <button class="ai-pill" id="ai-connect" type="button" title="Choose which AI writes the reports">Connect AI</button>
   </div>
 
   <div class="body" id="body">
@@ -371,23 +421,11 @@
   <div id="ev-body"></div>
 </div>
 
-<div id="ai-panel" class="overlay" hidden><div class="ai-card" role="dialog" aria-modal="true" aria-labelledby="ai-panel-title">
-  <div class="ai-head"><h3 id="ai-panel-title">Connect your AI</h3><button class="x" id="ai-close" type="button" aria-label="Close">✕</button></div>
-  <p class="ev-note">Choose the AI that writes the stop reports. With your own key, reports run on your own account. The key stays on this computer and is never shown again in full.</p>
-  <div id="ai-choices" class="ai-choices"></div>
-  <div id="ai-fields">
-    <label class="fld" id="fld-key"><span>API key</span><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label>
-    <p class="ev-note" id="ai-help"></p>
-    <label class="fld" id="fld-base"><span>AI web address</span><input id="ai-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1"></label>
-    <label class="fld"><span>Model</span><input id="ai-model" type="text" autocomplete="off" spellcheck="false"></label>
-  </div>
-  <p id="ai-health" class="ev-note" hidden></p>
-  <p id="ai-msg" class="ai-msg"></p>
-  <div class="ai-actions">
-    <button class="btn ghost" id="ai-default" type="button">Use my Claude login</button>
-    <span style="display:flex;gap:8px"><button class="btn ghost" id="ai-test" type="button">Test key</button><button class="btn primary" id="ai-save" type="button">Connect</button></span>
-  </div>
-</div></div>
+<div class="shade" id="ai-shade"></div>
+<div class="drawer aid" id="ai-drawer" role="dialog" aria-modal="true" aria-label="Connect your AI">
+  <button class="x" id="ai-close" type="button" aria-label="Close">✕</button>
+  <div id="ai-body"></div>
+</div>
 
 <script>
 const $ = (s, el = document) => el.querySelector(s);
@@ -659,77 +697,130 @@ document.addEventListener("click", async (e) => {
   const a = e.target.closest("[data-events]");
   if (a) { e.preventDefault(); openEvents(a.dataset.events); }
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeEvents(); $("#ai-panel").hidden = true; } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeEvents(); closeAi(); } });
 
-// ---------- Connect your AI: the pill in the top bar ----------
-// Says "Connect AI ➜" until the page knows which AI writes the reports, then "AI: <name> ✓".
-let aiStatus = null, aiPick = "claude-login";
+// ---------- Connect your AI: pill in the top bar + slide-out panel (works like connecting a wallet) ----------
+// The page never sees a key: only the AI's name, the model and the key's last 4 characters.
+let aiStatus = null, aiView = null, aiTab = "status", aiMore = false;
+const LOGO = {
+  claude: `<svg viewBox="0 0 40 40" width="26" height="26"><g stroke="#d97757" stroke-width="3.4" stroke-linecap="round">${[0, 30, 60, 90, 120, 150].map((a) => `<line x1="20" y1="6" x2="20" y2="34" transform="rotate(${a} 20 20)"/>`).join("")}</g></svg>`,
+  openai: `<svg viewBox="0 0 40 40" width="26" height="26"><g fill="none" stroke="#fff" stroke-width="2.6">${[0, 60, 120].map((a) => `<ellipse cx="20" cy="20" rx="13" ry="6" transform="rotate(${a} 20 20)"/>`).join("")}</g></svg>`,
+  gemini: `<svg viewBox="0 0 40 40" width="26" height="26"><defs><linearGradient id="lg-gem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8bff"/><stop offset="1" stop-color="#b16cff"/></linearGradient></defs><path d="M20 3C21.5 13 27 18.5 37 20C27 21.5 21.5 27 20 37C18.5 27 13 21.5 3 20C13 18.5 18.5 13 20 3Z" fill="url(#lg-gem)"/></svg>`,
+  xai: `<svg viewBox="0 0 40 40" width="24" height="24"><g stroke="#fff" stroke-width="3.2" stroke-linecap="round"><line x1="10" y1="9" x2="30" y2="31"/><line x1="30" y1="9" x2="10" y2="31"/></g></svg>`,
+  mistral: `<svg viewBox="0 0 40 40" width="24" height="24">${[["#ffd400", 8], ["#ffaf00", 14], ["#ff8205", 20], ["#fa500f", 26], ["#e10500", 32]].map(([c, y]) => `<rect x="7" y="${y - 3}" width="26" height="5" rx="1" fill="${c}"/>`).join("")}</svg>`,
+  deepseek: `<svg viewBox="0 0 40 40" width="26" height="26"><path d="M6 22c3-8 12-12 20-9 4 1.5 6 5 8 3-1 6-6 11-14 11-7 0-12-2-14-5z" fill="#4d6bfe"/><circle cx="27" cy="18" r="1.8" fill="#fff"/></svg>`,
+  perplexity: `<svg viewBox="0 0 40 40" width="24" height="24"><g fill="none" stroke="#20b8cd" stroke-width="2.6" stroke-linejoin="round"><path d="M20 5v30M9 12l11 8 11-8M9 12v14l11-6 11 6V12M9 26l11 9 11-9"/></g></svg>`,
+  compatible: `<svg viewBox="0 0 40 40" width="24" height="24"><g fill="none" stroke="#a19cb3" stroke-width="2.6" stroke-linecap="round"><path d="M14 12L6 20l8 8M26 12l8 8-8 8M22 9l-4 22"/></g></svg>`,
+};
+LOGO.anthropic = LOGO["claude-login"] = LOGO.claude;
+const MORE = ["openai", "gemini", "xai", "mistral", "deepseek", "perplexity", "compatible"];
+const SHORT = { openai: "ChatGPT", gemini: "Google Gemini", xai: "Grok", mistral: "Mistral", deepseek: "DeepSeek", perplexity: "Perplexity", compatible: "Other AI", anthropic: "Claude API", "claude-login": "Claude login" };
+const failingNow = () => { const h = aiStatus?.health ?? {}; return !!(h.lastFailAt && (!h.lastOkAt || h.lastFailAt > h.lastOkAt)); };
+
 async function loadAi() {
   aiStatus = await fetch("/api/ai").then((r) => r.json()).catch(() => null);
   const pill = $("#ai-connect");
-  if (!aiStatus) { pill.className = "ai-pill"; pill.textContent = "Connect AI ➜"; return; }
-  const name = aiStatus.provider === "claude-login" ? "Claude" : aiStatus.label.replace(/ \(.*\)$/, "");
-  const h = aiStatus.health ?? {};
-  const failing = h.lastFailAt && (!h.lastOkAt || h.lastFailAt > h.lastOkAt);
+  if (!aiStatus) { pill.className = "ai-pill"; pill.textContent = "Connect AI"; return; }
   pill.className = "ai-pill on";
-  pill.textContent = failing ? `AI: ${name} ⚠` : `AI: ${name} ✓`;
-  pill.title = aiStatus.keyEnd ? `Your key …${aiStatus.keyEnd}. Click to change.` : "Using the Claude login on this Mac. Click to change.";
+  pill.innerHTML = `<span class="pdot${failingNow() ? " warn" : ""}"></span>${esc(SHORT[aiStatus.provider] ?? aiStatus.label)}${aiStatus.keyEnd ? ` <code>…${esc(aiStatus.keyEnd)}</code>` : ""}<span class="chev">▾</span>`;
+  pill.title = failingNow() ? "Your key failed on the last report. Click for details." : "Click to see or change which AI writes the reports.";
+  if ($("#ai-drawer").classList.contains("open")) drawAi();
 }
-function drawAiPanel() {
-  const p = aiStatus.providers.find((x) => x.id === aiPick);
-  $("#ai-choices").innerHTML = aiStatus.providers.map((x) => `
-    <label class="ai-choice ${x.id === aiPick ? "on" : ""}"><input type="radio" name="ai" value="${x.id}" ${x.id === aiPick ? "checked" : ""}>
-      <b>${esc(x.label)}</b>${x.id === aiStatus.provider ? `<small>connected${aiStatus.keyEnd ? ` · …${esc(aiStatus.keyEnd)}` : ""}</small>` : ""}</label>`).join("");
-  $("#ai-fields").hidden = !p.needsKey;
-  $("#fld-base").hidden = aiPick !== "compatible";
-  $("#ai-help").textContent = p.keyHelp ? `Get a key at ${p.keyHelp}.` : "";
-  if (!$("#ai-model").dataset.touched) $("#ai-model").value = aiPick === aiStatus.provider && aiStatus.model ? aiStatus.model : p.defaultModel;
-  $("#ai-save").textContent = p.needsKey ? "Connect" : "Use this";
-  $("#ai-test").hidden = !p.needsKey;
-  // How the connected key did on the last report. If it failed, the Claude login wrote the report instead.
-  const h = aiStatus.health ?? {}, hp = $("#ai-health");
-  const failing = h.lastFailAt && (!h.lastOkAt || h.lastFailAt > h.lastOkAt);
-  hp.hidden = aiStatus.provider === "claude-login" || !(h.lastOkAt || h.lastFailAt);
-  hp.innerHTML = failing
-    ? `<b style="color:var(--warn)">Your key failed on the last report (${wallClock(h.lastFailAt)}):</b> ${esc(h.lastError ?? "")} The Claude login wrote that report instead.`
-    : h.lastOkAt ? `<b style="color:var(--run)">Working.</b> Last report written on your key at ${wallClock(h.lastOkAt)}.` : "";
-  $("#ai-default").hidden = aiStatus.provider === "claude-login";
-}
-$("#ai-connect").addEventListener("click", async () => {
-  await loadAi();
-  if (!aiStatus) return;
-  aiPick = aiStatus.provider; $("#ai-key").value = ""; $("#ai-base").value = aiStatus.baseUrl ?? ""; delete $("#ai-model").dataset.touched;
-  $("#ai-msg").textContent = ""; drawAiPanel(); $("#ai-panel").hidden = false;
-});
-$("#ai-choices").addEventListener("change", (e) => { aiPick = e.target.value; delete $("#ai-model").dataset.touched; $("#ai-msg").textContent = ""; drawAiPanel(); });
-$("#ai-model").addEventListener("input", () => { $("#ai-model").dataset.touched = "1"; });
-$("#ai-close").addEventListener("click", () => { $("#ai-panel").hidden = true; });
-$("#ai-panel").addEventListener("click", (e) => { if (e.target.id === "ai-panel") $("#ai-panel").hidden = true; });
-async function sendAi(url, body) {
-  const msg = $("#ai-msg");
-  msg.className = "ai-msg"; msg.textContent = body?.provider && body.provider !== "claude-login" ? "Testing your key…" : "Saving…";
-  $("#ai-save").disabled = $("#ai-default").disabled = $("#ai-test").disabled = true;
-  try {
-    const r = await fetch(url, { method: "POST", headers: { "X-Laser-Demo": "1", "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
-    const d = await r.json();
-    if (!r.ok) throw new Error(d.error || "Could not connect.");
-    if (url === "/api/ai/test") { msg.className = "ai-msg ok"; msg.textContent = "The key works. Press Connect to use it for the reports."; return; }
-    $("#ai-key").value = "";
-    await loadAi(); drawAiPanel();
-    msg.className = "ai-msg ok";
-    msg.textContent = d.provider === "claude-login" ? "Reports will use your Claude login on this Mac." : `Connected. Reports now run on ${d.label}.`;
-  } catch (e) {
-    msg.className = "ai-msg err"; msg.textContent = e.message;
-  } finally {
-    $("#ai-save").disabled = $("#ai-default").disabled = $("#ai-test").disabled = false;
+function openAi() { aiView = null; drawAi(); $("#ai-drawer").classList.add("open"); $("#ai-shade").classList.add("open"); }
+function closeAi() { $("#ai-drawer").classList.remove("open"); $("#ai-shade").classList.remove("open"); }
+
+function drawAi() {
+  const b = $("#ai-body"), st = aiStatus;
+  if (!st) { b.innerHTML = `<h2>Connect your AI</h2><p class="sub">The demo server isn't answering. Is it running?</p>`; return; }
+  const p = (id) => st.providers.find((x) => x.id === id);
+  // 1) Pasting a key for one AI
+  if (aiView && aiView !== "list") {
+    const x = p(aiView);
+    const model = aiView === st.provider && st.model ? st.model : x.defaultModel;
+    b.innerHTML = `<button class="back" data-ai="list" type="button">← All ways to connect</button>
+      <div class="khead"><span class="ico logo">${LOGO[aiView]}</span><h2>${esc(SHORT[aiView])}</h2></div>
+      <p class="sub">Reports run on your own account. The key stays on this Mac and is never shown again in full.</p>
+      <label class="fld"><span>API KEY</span><input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key"></label>
+      ${x.keyHelp ? `<p class="hint">Get a key at ${esc(x.keyHelp)}.</p>` : ""}
+      ${aiView === "compatible" ? `<label class="fld"><span>AI WEB ADDRESS</span><input id="ai-base" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1" value="${esc(st.baseUrl ?? "")}"></label>` : ""}
+      <label class="fld"><span>MODEL</span><input id="ai-model" type="text" autocomplete="off" spellcheck="false" value="${esc(model ?? "")}"></label>
+      <p class="ai-msg" id="ai-msg"></p>
+      <div class="btns"><button class="btn ghost" data-ai="test" type="button">Test key</button><button class="btn primary" data-ai="connect" type="button">Connect</button></div>`;
+    setTimeout(() => $("#ai-key")?.focus(), 250);
+    return;
   }
+  // 2) All the ways to connect
+  if (aiView === "list") {
+    const opt = (id, sub, extra = "") => `<button class="opt" data-ai-pick="${id}" type="button"><span class="ico logo">${LOGO[id]}</span><div><b>${esc(SHORT[id])}</b><small>${sub}</small></div>${extra}</button>`;
+    b.innerHTML = `<h2>Connect your AI</h2><p class="sub">Pick the AI that writes the stop reports.</p>
+      ${opt("claude-login", "Your Claude subscription on this Mac. No key needed.", `<span class="rec">Recommended</span>`)}
+      <h5>With your own key</h5>
+      ${opt("anthropic", "Runs on your own API credits. About 1 to 2 cents a report.")}
+      <div class="more"><button data-ai="more" type="button">${aiMore ? "View fewer AIs ⌃" : "View more AIs ⌄"}</button></div>
+      ${aiMore ? `<div class="grid2">${MORE.map((id) => `<button class="opt" data-ai-pick="${id}" type="button"><span class="ico logo">${LOGO[id]}</span><div><b>${esc(SHORT[id])}</b><small>${id === "compatible" ? "Any OpenAI-style service" : "Your own API key"}</small></div></button>`).join("")}</div>` : ""}`;
+    return;
+  }
+  // 3) What's connected now
+  const h = st.health ?? {}, acts = (st.activity ?? []).slice().reverse();
+  const onKey = st.provider !== "claude-login";
+  const fell = acts.filter((a) => a.fellBack).length;
+  b.innerHTML = `<div class="who">${onKey ? `key …${esc(st.keyEnd ?? "")} · saved on this Mac only` : "no key · your Claude subscription"}</div>
+    <div class="khead big"><span class="ico logo">${LOGO[st.provider] ?? LOGO.compatible}</span><div><b>${esc(SHORT[st.provider] ?? st.label)}</b>
+      <small>${onKey ? `Model ${esc(st.model ?? "default")} · your own credits` : "Writes the reports with your Claude login on this Mac"}</small></div></div>
+    <div class="btns left">${onKey ? `<button class="btn ghost" data-ai="retest" type="button">Test key</button>` : ""}<button class="btn ghost" data-ai="list" type="button">Switch AI</button>${onKey ? `<button class="btn ghost" data-ai="disconnect" type="button">Disconnect</button>` : ""}</div>
+    <p class="ai-msg" id="ai-msg"></p>
+    ${failingNow() ? `<div class="warnbox"><b>Your key failed on the last report (${wallClock(h.lastFailAt)}).</b> ${esc(h.lastError ?? "")} The Claude login wrote that report instead.</div>` : ""}
+    <div class="tabs2"><button data-ai-tab="status" class="${aiTab === "status" ? "on" : ""}" type="button">Status</button><button data-ai-tab="activity" class="${aiTab === "activity" ? "on" : ""}" type="button">Activity (${acts.length})</button></div>
+    ${aiTab === "status" ? `<div class="cards">
+        <div class="sc"><span>Reports this session</span><b>${acts.length}</b></div>
+        <div class="sc"><span>${onKey ? "Fell back to the login" : "Written by the login"}</span><b>${onKey ? fell : acts.length}</b></div>
+        <div class="sc wide"><span>If ${onKey ? "your key" : "the login"} fails</span><b>${onKey ? "Your Claude login writes the report instead, so it still arrives, and this button turns amber." : "The report box says the AI wasn't reachable and shows the code's own cause."}</b></div>
+      </div>`
+      : acts.length ? `<ul class="act">${acts.map((a) => `<li><time>${wallClock(a.at)}</time><span>${esc(a.machine)}</span><i style="--t:${a.fellBack ? "var(--warn)" : "var(--run)"}">${a.fellBack ? "Fell back to login" : esc(a.by)}</i></li>`).join("")}</ul>`
+      : `<div class="empty2">No reports yet. Press Start demo.</div>`}`;
 }
-$("#ai-save").addEventListener("click", () => sendAi("/api/ai/connect",
-  { provider: aiPick, key: $("#ai-key").value, model: $("#ai-model").value, baseUrl: $("#ai-base").value }));
-$("#ai-default").addEventListener("click", () => sendAi("/api/ai/disconnect"));
-$("#ai-test").addEventListener("click", () => sendAi("/api/ai/test",
-  { provider: aiPick, key: $("#ai-key").value, model: $("#ai-model").value, baseUrl: $("#ai-base").value }));
-// Keep the pill honest: re-check after each report (a failed key shows ⚠).
+
+async function aiPost(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "X-Laser-Demo": "1", "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Could not connect.");
+  return d;
+}
+$("#ai-connect").addEventListener("click", async () => { await loadAi(); openAi(); });
+$("#ai-close").addEventListener("click", closeAi);
+$("#ai-shade").addEventListener("click", closeAi);
+$("#ai-drawer").addEventListener("click", async (e) => {
+  const tab = e.target.closest("[data-ai-tab]");
+  if (tab) { aiTab = tab.dataset.aiTab; drawAi(); return; }
+  const pick = e.target.closest("[data-ai-pick]");
+  if (pick) {
+    if (pick.dataset.aiPick === "claude-login") { await aiPost("/api/ai/disconnect").catch(() => {}); aiView = null; await loadAi(); drawAi(); return; }
+    aiView = pick.dataset.aiPick; drawAi(); return;
+  }
+  const a = e.target.closest("[data-ai]")?.dataset.ai;
+  if (!a) return;
+  const msg = () => $("#ai-msg");
+  if (a === "list") { aiView = "list"; drawAi(); }
+  else if (a === "more") { aiMore = !aiMore; drawAi(); }
+  else if (a === "test" || a === "connect") {
+    const body = { provider: aiView, key: $("#ai-key").value, model: $("#ai-model").value, baseUrl: $("#ai-base")?.value ?? "" };
+    msg().className = "ai-msg"; msg().textContent = "Testing your key…";
+    $("#ai-drawer").querySelectorAll(".btns .btn").forEach((x) => (x.disabled = true));
+    try {
+      await aiPost(a === "test" ? "/api/ai/test" : "/api/ai/connect", body);
+      if (a === "test") { msg().className = "ai-msg ok"; msg().textContent = "✓ The key works. Press Connect to use it for the reports."; }
+      else { aiView = null; aiTab = "status"; await loadAi(); drawAi(); msg().className = "ai-msg ok"; msg().textContent = "✓ Key tested and connected. The next reports run on it."; }
+    } catch (err) { msg().className = "ai-msg err"; msg().textContent = `${err.message} Nothing was saved.`; }
+    finally { $("#ai-drawer").querySelectorAll(".btns .btn").forEach((x) => (x.disabled = false)); }
+  }
+  else if (a === "retest") {
+    msg().className = "ai-msg"; msg().textContent = "Testing your key…";
+    try { await aiPost("/api/ai/retest"); msg().className = "ai-msg ok"; msg().textContent = `✓ Key still works (${wallClock(new Date())}).`; }
+    catch (err) { msg().className = "ai-msg err"; msg().textContent = err.message; }
+  }
+  else if (a === "disconnect") { await aiPost("/api/ai/disconnect").catch(() => {}); await loadAi(); drawAi(); msg().className = "ai-msg ok"; msg().textContent = "Key removed from this Mac. Reports use your Claude login again."; }
+});
+// Keep the pill honest: re-check after each report (a failed key turns it amber).
 es.addEventListener("stops", () => { clearTimeout(window.__aiPoll); window.__aiPoll = setTimeout(loadAi, 1500); });
 loadAi();
 

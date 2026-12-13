@@ -35,7 +35,7 @@ export function loadAiSettings(): AiSettings {
 }
 
 export function saveAiSettings(s: AiSettings) {
-  if (s.provider === "claude-login") { rmSync(FILE, { force: true }); for (const k of Object.keys(aiHealth)) delete (aiHealth as Record<string, unknown>)[k]; return; }
+  if (s.provider === "claude-login" && (!s.model || s.model === "auto")) { rmSync(FILE, { force: true }); for (const k of Object.keys(aiHealth)) delete (aiHealth as Record<string, unknown>)[k]; return; }
   for (const k of Object.keys(aiHealth)) delete (aiHealth as Record<string, unknown>)[k]; // new key, fresh record
   writeFileSync(FILE, JSON.stringify({ ...s, connectedAt: new Date().toISOString() }, null, 2));
   chmodSync(FILE, 0o600);
@@ -67,6 +67,7 @@ export function publicAiStatus() {
     provider: s.provider,
     label: PROVIDERS[s.provider]?.label ?? s.provider,
     model: s.model ?? PROVIDERS[s.provider]?.defaultModel ?? null,
+    auto: s.provider === "claude-login" || s.provider === "anthropic" ? (s.model ?? "auto") === "auto" : null, // Auto switch on the page
     keyEnd: s.key ? s.key.slice(-4) : null,
     baseUrl: s.provider === "compatible" ? s.baseUrl ?? null : null,
     connectedAt: s.connectedAt ?? null,

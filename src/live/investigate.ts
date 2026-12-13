@@ -165,11 +165,12 @@ export async function withAuto(ask: (which: typeof AUTO.cheap) => Promise<Invest
 
 export async function investigate(machineName: string, contextLines: string[], timeoutMs = 120_000, stopClock?: string): Promise<Investigation> {
   const prompt = buildPrompt(machineName, contextLines, stopClock);
-  const viaLogin = () => process.env.CLAUDE_MODEL
-    ? runClaudeCode(prompt, timeoutMs).then((a) => ({ ...a, analyzer: "Claude login" }))
-    : withAuto((m) => runClaudeCode(prompt, timeoutMs, m.alias));
   // A shop's own connected AI ("Connect your AI" on the page) comes first.
   const connected = loadAiSettings();
+  const loginModel = process.env.CLAUDE_MODEL ?? (connected.provider === "claude-login" && connected.model && connected.model !== "auto" ? connected.model : null);
+  const viaLogin = () => loginModel
+    ? runClaudeCode(prompt, timeoutMs, loginModel).then((a) => ({ ...a, analyzer: loginModel === "sonnet" ? "Claude Sonnet 5.5" : `Claude (${loginModel})` }))
+    : withAuto((m) => runClaudeCode(prompt, timeoutMs, m.alias));
   if (connected.provider === "none") throw new Error("No AI is connected. Press Connect AI at the top right to pick one.");
   if (connected.provider !== "claude-login") {
     // Ask the connected AI. If its answer comes back in a broken format (not a key problem),

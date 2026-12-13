@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { supabasePool } from "../supabase.ts";
 import { LiveEngine } from "../live/engine.ts";
 import { OfflineEngine } from "../live/offline-engine.ts";
-import { listModels, loadAiSettings, publicAiStatus, saveAiSettings, testConnection, type AiSettings } from "../live/ai-providers.ts";
+import { aiHealth, listModels, loadAiSettings, publicAiStatus, saveAiSettings, testConnection, type AiSettings } from "../live/ai-providers.ts";
 
 const PORT = 4321;
 const PAGE = join(import.meta.dirname, "..", "..", "web", "index.html");
@@ -35,7 +35,7 @@ createServer((req, res) => {
   } else if (req.url === "/api/ai" && req.method === "GET") {
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     res.end(JSON.stringify(publicAiStatus()));
-  } else if (req.method === "POST" && (req.url === "/api/ai/connect" || req.url === "/api/ai/disconnect" || req.url === "/api/ai/test" || req.url === "/api/ai/retest" || req.url === "/api/ai/models")) {
+  } else if (req.method === "POST" && (req.url === "/api/ai/connect" || req.url === "/api/ai/disconnect" || req.url === "/api/ai/test" || req.url === "/api/ai/retest" || req.url === "/api/ai/models" || req.url === "/api/ai/auto")) {
     // "Connect your AI". Only our own page can send this (custom header), and only from this Mac.
     if (req.headers["x-laser-demo"] !== "1") { res.writeHead(403).end("Forbidden"); return; }
     let raw = "";
@@ -44,6 +44,14 @@ createServer((req, res) => {
       const reply = (code: number, body: unknown) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
       try {
         if (req.url === "/api/ai/disconnect") { saveAiSettings({ provider: "none" }); return reply(200, publicAiStatus()); } // like a wallet: nothing connected until they pick one
+        if (req.url === "/api/ai/auto") { // the Auto switch: Haiku first (on) or always Sonnet (off). No AI call, free.
+          const saved = loadAiSettings(), on = !!JSON.parse(raw || "{}").on;
+          if (saved.provider !== "claude-login" && saved.provider !== "anthropic") return reply(400, { error: "Auto works with Claude only." });
+          const keepHealth = { ...aiHealth };
+          saveAiSettings({ ...saved, model: on ? "auto" : saved.provider === "anthropic" ? "claude-sonnet-5-5" : "sonnet" });
+          Object.assign(aiHealth, keepHealth);
+          return reply(200, publicAiStatus());
+        }
         if (req.url === "/api/ai/retest") { // test the key already saved on this Mac (the page never has it)
           const saved = loadAiSettings();
           if (saved.provider === "claude-login" || saved.provider === "none") return reply(400, { error: "No key connected." });

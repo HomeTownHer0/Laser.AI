@@ -92,7 +92,7 @@ export async function askProvider(s: AiSettings, prompt: string, timeoutMs: numb
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST", signal,
       headers: { "x-api-key": s.key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: 1200, messages: [{ role: "user", content: prompt }] }),
+      body: JSON.stringify({ model, max_tokens: 2500, messages: [{ role: "user", content: prompt }] }),
     });
     const body: any = await res.json().catch(() => ({}));
     if (!res.ok) throw fail("Claude API", res, body);

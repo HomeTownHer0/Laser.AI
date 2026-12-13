@@ -787,7 +787,7 @@ function drawAi() {
     <div class="arow"><div><b>${esc(SHORT[st.provider] ?? st.label)}</b><small>${onKey ? `Model ${esc(st.model ?? "default")}` : "Writes the reports"}</small></div>
       <div class="rbtns">${onKey ? `<button class="rbtn" data-ai="retest" type="button">Test key</button>` : ""}<button class="rbtn" data-ai="list" type="button">⇄ Switch AI</button><button class="rbtn out" data-ai="disconnect" type="button">⏻ Disconnect</button></div></div>
     <p class="ai-msg" id="ai-msg"></p>
-    ${failingNow() ? `<div class="warnbox"><b>Your key failed on the last report (${wallClock(h.lastFailAt)}).</b> ${esc(h.lastError ?? "")} The Claude login wrote that report instead.</div>` : ""}`;
+    ${failingNow() ? `<div class="warnbox"><b>${/broken format/.test(h.lastError ?? "") ? "Your key works, but the last answer came back garbled" : "Your key failed on the last report"} (${wallClock(h.lastFailAt)}).</b> ${esc(h.lastError ?? "")} The Claude login wrote that report instead, so it still arrived.</div>` : ""}`;
 }
 
 // Model dropdown: a short starter list, then the AI's own current list as soon as a key is pasted.

@@ -154,7 +154,15 @@ export async function investigate(machineName: string, contextLines: string[], t
   if (connected.provider === "none") throw new Error("No AI is connected. Press Connect AI at the top right to pick one.");
   if (connected.provider !== "claude-login") {
     try {
-      const answer = parseAnswer(await askProvider(connected, prompt, timeoutMs));
+      // Ask the connected AI. If its answer comes back in a broken format (not a key problem),
+      // ask once more and remind it to send clean JSON before falling back to the login.
+      let answer: Investigation;
+      try { answer = parseAnswer(await askProvider(connected, prompt, timeoutMs)); }
+      catch (e) {
+        if (!(e instanceof SyntaxError) && !/expected shape/.test((e as Error).message)) throw e;
+        try { answer = parseAnswer(await askProvider(connected, `${prompt}\n\nYour last reply was not valid JSON. Reply with ONLY valid JSON this time: escape any double quotes inside text with a backslash.`, timeoutMs)); }
+        catch (e2) { throw new Error(e2 instanceof SyntaxError || /expected shape/.test((e2 as Error).message) ? "The AI's answer came back in a broken format twice." : (e2 as Error).message); }
+      }
       aiHealth.lastOkAt = new Date().toISOString(); delete aiHealth.lastError;
       logAiActivity(machineName, PROVIDERS[connected.provider]?.label ?? connected.provider, false);
       return answer;

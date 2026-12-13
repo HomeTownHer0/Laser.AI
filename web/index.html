@@ -205,8 +205,6 @@
 
   footer { color: var(--faint); font-size: 12px; padding: 0 24px 24px; text-align: center; }
 
-  @media (max-width: 1640px) { .title span { display: none; } }
-  @media (max-width: 1280px) { .flow { display: none; } }
   @media (max-width: 1000px) {
     body { grid-template-columns: 1fr; }
     aside { display: none; }
@@ -215,9 +213,115 @@
     .views.both, .feeds.both { grid-template-columns: 1fr; }
     .now { position: static; }
   }
+
+  /* =====================================================================
+     New look (Dec 13): near-black with purple/teal glow, three flowing light lines,
+     glass panels, big headline, white pill button. Machine colours: TruLaser teal, Center purple.
+     ===================================================================== */
+  :root {
+    --bg: #030305; --side: rgba(6,5,10,.6); --panel: rgba(18,16,26,.55); --panel2: rgba(30,26,42,.65); --line: rgba(255,255,255,.08);
+    --text: #f5f3fa; --muted: #a19cb3; --faint: #6b6680;
+    --accent: #ffffff; --glow1: #9945ff; --glow2: #19e3b1; --info: #9b7bff; --run: #2ee6a0;
+    --tl: #2ee6c4; --tlc: #a66bff;
+    --g: linear-gradient(90deg, #9945ff, #6b5bff 45%, #19e3b1);
+  }
+  html { background: #030305; }
+  body { background: transparent; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+    background: radial-gradient(900px 600px at 85% 8%, rgba(139,61,255,.55), transparent 62%),
+      radial-gradient(700px 500px at 100% 55%, rgba(110,40,220,.35), transparent 60%),
+      radial-gradient(800px 380px at 55% 105%, rgba(25,227,177,.26), transparent 60%),
+      radial-gradient(600px 400px at 0% 100%, rgba(139,61,255,.18), transparent 60%), #030305; }
+  .fx { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+  .fx canvas { width: 100%; height: 100%; display: block; }
+  aside { background: var(--side); backdrop-filter: blur(14px); border-right-color: rgba(255,255,255,.06); }
+  .brand { font-size: 18px; }
+  .brand i { width: 12px; height: 12px; background: linear-gradient(135deg, var(--glow1), var(--glow2)); box-shadow: 0 0 14px rgba(139,61,255,.8); animation: pulse 2.4s infinite; --c: #9945ff; }
+  .nav.on { background: rgba(255,255,255,.07); }
+  .nav .d { width: 8px; height: 8px; }
+  .top { background: rgba(3,3,5,.55); border-bottom-color: rgba(255,255,255,.06); }
+  .ai-pill, .ai-pill.on { background: linear-gradient(90deg, var(--glow1), #5b5bff 55%, var(--glow2)); color: #fff; border: 0; }
+  .ai-pill:not(.on) { background: none; border: 1px solid #9b7bff; color: #c3b2ff; }
+
+  /* Big two-tone headline */
+  .hero { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 4px 4px 2px; }
+  .hero h1 { margin: 0; font-size: clamp(34px, 3.4vw, 50px); line-height: 1.02; letter-spacing: -.035em; font-weight: 700; }
+  .hero h1 span { display: block; font-weight: 300; color: transparent; background: var(--g); -webkit-background-clip: text; background-clip: text; }
+  .hero p { margin: 0 0 6px; color: var(--muted); max-width: 330px; font-size: 15px; }
+
+  /* Glass panels with a thin purple-to-teal edge */
+  .card { position: relative; background: linear-gradient(180deg, rgba(28,22,44,.62), rgba(12,10,20,.62)); border: 1px solid transparent; background-clip: padding-box;
+    backdrop-filter: blur(14px); box-shadow: 0 20px 60px -20px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06); }
+  .card::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(135deg, rgba(153,69,255,.7), rgba(255,255,255,.06) 35%, rgba(255,255,255,.04) 65%, rgba(25,227,177,.55));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  .box { background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); border-top: 2px solid var(--mc, transparent); box-shadow: 0 -8px 24px -18px var(--mc, transparent) inset; }
+  .status .dot { box-shadow: 0 0 0 6px color-mix(in srgb, var(--c, var(--faint)) 18%, transparent), 0 0 18px var(--c, transparent); }
+  .tag { box-shadow: 0 0 14px -4px var(--c, transparent); }
+  .tab { display: inline-flex; align-items: center; gap: 7px; }
+  .tab i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .tab.on { background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  .mname { color: var(--text); font-size: 15px; align-items: center; gap: 8px; }
+  .both .mname { display: flex; }
+  .mname i { width: 9px; height: 9px; border-radius: 50%; background: var(--mc); }
+  .mname small { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .feed-head i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mc); margin-right: 6px; }
+  .mrow { background: rgba(255,255,255,.035); border-left: 3px solid var(--mc, transparent); }
+  .g b, .chain time, .feed li time, .srow time { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: .95em; letter-spacing: -.01em; }
+  .g b { font-size: 20px; color: transparent; background: var(--g); -webkit-background-clip: text; background-clip: text; }
+  .why { border-color: rgba(155,123,255,.45); color: #c3b2ff; }
+  .feed li.key { background: rgba(139,61,255,.16); border-left-color: #9b7bff; }
+  .feed li.key::after { color: #c3b2ff; }
+  .chain { border-left-color: #6b5bff; }
+
+  /* White pill button with a round arrow */
+  .go { background: #fff; color: #0a0a0f; border-radius: 999px; padding: 10px 10px 10px 30px; justify-content: space-between; font-size: 19px; min-height: 64px;
+    box-shadow: 0 0 0 1px rgba(255,255,255,.4), 0 10px 40px -8px rgba(153,69,255,.65), 0 0 60px -20px rgba(25,227,177,.6); }
+  .go .arr { width: 46px; height: 46px; border-radius: 50%; background: linear-gradient(135deg, #9945ff, #19e3b1); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; transition: transform .2s; }
+  .go:hover:not([disabled]) .arr { transform: translateX(3px); }
+  .go[disabled] { background: rgba(255,255,255,.06); color: var(--muted); justify-content: center; padding: 17px; box-shadow: none; }
+
+  /* Right column: Right now + Data path */
+  .side { position: sticky; top: 86px; display: grid; gap: 14px; }
+  .now { position: static; }
+  .path h4 { margin: 2px 4px 2px; font-size: 17px; }
+  .path > p { margin: 0 4px 14px; color: var(--muted); font-size: 13px; }
+  .node { display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); border-radius: 14px; padding: 12px 14px; }
+  .node b { display: block; font-size: 15px; }
+  .node small { color: var(--muted); font-size: 12px; }
+  .node em { margin-left: auto; font-style: normal; font-weight: 700; font-size: 13px; }
+  .node .led { width: 10px; height: 10px; }
+  .wire { height: 22px; margin-left: 18px; width: 2px; background: rgba(255,255,255,.08); position: relative; overflow: hidden; border-radius: 2px; }
+  .wire i { position: absolute; left: 0; width: 2px; height: 12px; top: -12px; background: linear-gradient(#9945ff, #19e3b1); box-shadow: 0 0 8px #9b7bff; animation: drop 1.4s linear infinite; }
+  @keyframes drop { to { top: 22px; } }
+
+  /* Stops page */
+  .stops h3 { margin: 4px 4px 12px; font-size: 18px; }
+  .srow { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; color: inherit; background: rgba(255,255,255,.035);
+    border: 0; border-left: 3px solid var(--mc); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer; font: inherit; }
+  .srow:hover { filter: brightness(1.15); }
+  .srow time { color: var(--muted); }
+  .srow small { display: block; color: var(--muted); font-size: 13px; }
+  .srow .dn { font-size: 13px; color: var(--fault); font-weight: 700; text-align: right; white-space: nowrap; }
+
+  /* Why it stopped: ALARM / WARNING / INFO tags */
+  .drawer { background: rgba(14,12,22,.96); backdrop-filter: blur(18px); }
+  .fact { border-left: 0; }
+  .fact .fh { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .fact.after { opacity: .75; border: 1px dashed var(--line); }
+  .ft { font-size: 10px; font-weight: 800; letter-spacing: .06em; border-radius: 6px; padding: 1px 6px; color: var(--t); background: color-mix(in srgb, var(--t) 16%, transparent); }
+  .concl { background: linear-gradient(135deg, rgba(139,61,255,.18), rgba(25,227,177,.10)); border-color: rgba(155,123,255,.4); }
+  .ai-choice input { accent-color: #9b7bff; }
+  .ai-choice.on { border-color: #9b7bff; background: rgba(155,123,255,.1); }
+  .fld input:focus { border-color: #9b7bff; }
+  .btn.primary { background: #fff; color: #0a0a0f; }
+  .ai-card { background: rgba(14,12,22,.97); }
+  @media (prefers-reduced-motion: reduce) { .wire i { animation: none; } }
+  @media (max-width: 1000px) { .side { position: static; } .hero { display: block; } }
 </style>
 </head>
 <body>
+<div class="fx" aria-hidden="true"><canvas id="flow-bg"></canvas></div>
 <aside>
   <div class="brand"><i></i>Laser Data</div>
   <div class="sec open"><button class="grp" type="button">Watch<i class="chev">›</i></button><div class="sub"><div>
@@ -229,19 +333,15 @@
 
 <main>
   <div class="top">
-    <div class="title">Why did the machine stop? <span>Live answers, in plain words.</span></div>
-    <div class="flow" aria-label="How the data flows">
-      <span class="chip"><span class="led" id="led-col"></span>Collector <b id="col-title">ready</b></span><span class="flow-arrow">→</span>
-      <span class="chip"><span class="led" id="led-db"></span><span id="db-label">Cloud</span> <b id="db-title">ready</b></span><span class="flow-arrow">→</span>
-      <span class="chip"><span class="led" id="led-ai"></span>AI <b id="ai-title">watching</b></span>
-    </div>
     <div class="spacer"></div>
     <span class="pill">Read-only to the machines</span>
     <button class="ai-pill" id="ai-connect" type="button" title="Choose which AI writes the reports">Connect AI ➜</button>
   </div>
 
   <div class="body" id="body">
+    <div class="hero"><h1>Why did the machine stop?<span>Live answers, in plain words.</span></h1><p>Data streams from the machines to the cloud. When one stops on a fault, AI explains why.</p></div>
     <div>
+      <div id="live-page">
       <div class="card">
         <div class="tabs" id="tabs"></div>
         <div class="views" id="views"></div>
@@ -251,13 +351,23 @@
       <div class="card" style="margin-top:14px">
         <div class="feeds" id="feeds"></div>
       </div>
+      </div>
+      <div class="card stops" id="stops-page" hidden><h3>Stops this run</h3><div id="stops-list"></div></div>
     </div>
-    <div>
+    <div class="side">
       <div class="card now">
         <h4>Right now</h4><p>What's happening on the floor</p>
         <div id="now-rows"></div>
         <div class="g"><span>Time down this run</span><b id="st-down">0 s</b></div>
         <div class="proof" id="st-events">Waiting for Start demo</div>
+      </div>
+      <div class="card path">
+        <h4>Data path</h4><p>From the machines to the answer</p>
+        <div class="node"><span class="led" id="led-col"></span><div><b>Collector</b><small>Reads both machines, read-only</small></div><em id="col-title">ready</em></div>
+        <div class="wire"><i></i></div>
+        <div class="node"><span class="led" id="led-db"></span><div><b id="db-label">Cloud database</b><small>Stores every event</small></div><em id="db-title">ready</em></div>
+        <div class="wire"><i></i></div>
+        <div class="node"><span class="led" id="led-ai"></span><div><b>AI</b><small>Explains each stop</small></div><em id="ai-title">watching</em></div>
       </div>
     </div>
   </div>
@@ -305,6 +415,9 @@ const fmtDuration = (sec) => sec >= 60 ? `${Math.floor(sec / 60)} min ${sec % 60
 const cap = (s) => String(s ?? "").replace(/^./, (x) => x.toUpperCase());
 
 const state = { machines: [], feed: [], stops: [], investigations: [], pipeline: {}, analyzer: "" };
+// Each machine keeps one colour everywhere: TruLaser teal, TruLaser Center purple.
+const MC = ["var(--tl)", "var(--tlc)", "#5ac8ff", "#ff9be8"];
+const mcolor = (id) => MC[Math.max(0, state.machines.findIndex((m) => m.machine_id === id)) % MC.length];
 
 const es = new EventSource("/api/live");
 es.addEventListener("hello", (e) => { if (typeof pending !== "undefined") pending.length = 0; Object.assign(state, JSON.parse(e.data)); build(); renderAll(); renderDemo(); });
@@ -319,14 +432,14 @@ function renderDemo() {
   const anyFault = state.machines.some((m) => currentFault(m));
   const spin = '<span class="spinner"></span>';
   abort.hidden = d.state !== "running";
-  if (d.state === "ready") { btn.disabled = false; btn.innerHTML = "Start demo ➜"; note.textContent = d.message || "Both machines start from the beginning."; }
+  if (d.state === "ready") { btn.disabled = false; btn.innerHTML = 'Start demo<span class="arr">→</span>'; note.textContent = d.message || "Both machines start from the beginning."; }
   else if (d.state === "starting") { btn.disabled = true; btn.innerHTML = spin + "Starting the machines…"; note.textContent = ""; }
   else if (d.state === "running") {
     btn.disabled = true;
     btn.innerHTML = spin + (writing || anyFault ? "Writing the report…" : "Collecting · waiting for a stop…");
     note.textContent = "Stops by itself when the reports are in.";
   }
-  else if (d.state === "finished") { btn.disabled = false; btn.innerHTML = "Reset ↻"; note.textContent = d.message || "Reports are in. Machines paused until you press Reset."; }
+  else if (d.state === "finished") { btn.disabled = false; btn.innerHTML = 'Reset<span class="arr">↻</span>'; note.textContent = d.message || "Reports are in. Machines paused until you press Reset."; }
   else if (d.state === "resetting") { btn.disabled = true; btn.innerHTML = spin + "Resetting…"; note.textContent = ""; }
 }
 async function demoAction(url) {
@@ -355,7 +468,7 @@ es.addEventListener("feed", (e) => {
   setTimeout(reveal, delay);
 })();
 es.addEventListener("pipeline", (e) => { state.pipeline = JSON.parse(e.data); renderPipeline(); });
-es.addEventListener("stops", (e) => { const d = JSON.parse(e.data); state.stops = d.stops; state.investigations = d.investigations; renderStatus(); renderAI(); renderPipeline(); renderDemo(); });
+es.addEventListener("stops", (e) => { const d = JSON.parse(e.data); state.stops = d.stops; state.investigations = d.investigations; renderStatus(); renderAI(); renderPipeline(); renderDemo(); renderStopsPage(); });
 es.addEventListener("investigating", () => { renderAI(); renderDemo(); });
 setInterval(renderPipeline, 1000);
 
@@ -364,23 +477,23 @@ let view = localStorage.getItem("laser-view") || "both";
 function build() {
   const ms = state.machines;
   if (view !== "both" && !ms.some((m) => m.machine_id === view)) view = "both";
-  $("#tabs").innerHTML = ms.map((m) => `<button class="tab" type="button" data-view="${esc(m.machine_id)}">${esc(m.name)}</button>`).join("")
+  $("#tabs").innerHTML = ms.map((m) => `<button class="tab" type="button" data-view="${esc(m.machine_id)}" style="--c:${mcolor(m.machine_id)}"><i></i>${esc(m.name)}</button>`).join("")
     + `<button class="tab" type="button" data-view="both">Both</button>`;
   $("#views").innerHTML = ms.map((m) => `
-    <div class="mview" id="m-${esc(m.machine_id)}">
-      <div class="mname">${esc(m.name)}</div>
+    <div class="mview" id="m-${esc(m.machine_id)}" style="--mc:${mcolor(m.machine_id)}">
+      <div class="mname"><i></i>${esc(m.name)}${m.role ? ` <small>· ${esc(m.role)}</small>` : ""}</div>
       <div class="box"><p class="lbl">Status</p><div class="status" data-status><span class="dot"></span><div><b data-st-title>Ready</b><span data-st-sub>Press Start demo</span></div></div></div>
       <div class="box report idle" data-ai></div>
     </div>`).join("");
   $("#feeds").innerHTML = ms.map((m) => `
-    <div class="fcol" id="f-${esc(m.machine_id)}">
-      <div class="feed-head"><p class="lbl" style="margin:0">Live events · ${esc(m.name)}</p><p class="lbl" style="margin:0;color:var(--faint)" data-count></p></div>
+    <div class="fcol" id="f-${esc(m.machine_id)}" style="--mc:${mcolor(m.machine_id)}">
+      <div class="feed-head"><p class="lbl" style="margin:0"><i></i>Live events · ${esc(m.name)}</p><p class="lbl" style="margin:0;color:var(--faint)" data-count></p></div>
       <ul class="feed" data-feed><li class="empty" style="display:block;border:0">No events yet.</li></ul>
     </div>`).join("");
-  $("#nav-machines").innerHTML = ms.map((m) => `<button class="nav" type="button" data-view="${esc(m.machine_id)}"><span class="d"></span>${esc(m.name)}</button>`).join("");
+  $("#nav-machines").innerHTML = ms.map((m) => `<button class="nav" type="button" data-view="${esc(m.machine_id)}"><span class="d" style="--c:${mcolor(m.machine_id)}"></span>${esc(m.name)}</button>`).join("");
   $("#mach-count").textContent = ms.length;
   $("#now-rows").innerHTML = ms.map((m) => `
-    <button class="mrow" type="button" data-view="${esc(m.machine_id)}" id="now-${esc(m.machine_id)}">
+    <button class="mrow" type="button" data-view="${esc(m.machine_id)}" id="now-${esc(m.machine_id)}" style="--mc:${mcolor(m.machine_id)}">
       <div class="t">${esc(m.name)}<span class="tag" data-tag>READY</span></div>
       <div class="kv" data-kv hidden></div>
     </button>`).join("");
@@ -402,15 +515,37 @@ function showView(v) {
     feedEl(m).hidden = !show;
   }
 }
+let page = "live";
+function showPage(p) {
+  page = p;
+  $("#live-page").hidden = p !== "live";
+  $("#stops-page").hidden = p !== "stops";
+  $("#nav-live").classList.toggle("on", p === "live");
+  $("#nav-stops").classList.toggle("on", p === "stops");
+  if (p === "stops") renderStopsPage();
+}
 document.addEventListener("click", (e) => {
   const v = e.target.closest("[data-view]");
-  if (v) showView(v.dataset.view);
+  if (v) { showPage("live"); showView(v.dataset.view); }
   const g = e.target.closest(".grp");
   if (g) g.parentElement.classList.toggle("open");
 });
-$("#nav-live").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-// Stops: show every machine, so all the stop reports are on screen.
-$("#nav-stops").addEventListener("click", () => { showView("both"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+$("#nav-live").addEventListener("click", () => { showPage("live"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+// Stops: every fault stop this run, newest first. Click one to open "Why it stopped".
+$("#nav-stops").addEventListener("click", () => { showPage("stops"); window.scrollTo({ top: 0, behavior: "smooth" }); });
+function renderStopsPage() {
+  if (page !== "stops") return;
+  const list = state.stops.filter((s) => s.kind === "fault").slice().reverse();
+  const html = list.length ? list.map((s) => {
+    const m = state.machines.find((x) => x.machine_id === s.machine_id);
+    const inv = state.investigations.find((i) => i.stop_id === s.stop_id && i.status === "done");
+    const what = inv?.headline ? shortCause(inv.headline) + (inv.where_to_look ? " · look at: " + cap(inv.where_to_look) : "") : s.cause?.text ? esc(s.cause.text) + " · report coming…" : "Report coming…";
+    return `<button class="srow" type="button" ${inv ? `data-events="${esc(s.stop_id)}"` : ""} style="--mc:${mcolor(s.machine_id)}"><time>${clock(s.stopped_at)}</time>`
+      + `<div><b>${esc(m?.name ?? s.machine_id)}</b><small>${esc(what)}</small></div><span class="dn">${fmtDuration(Math.round(Number(s.down_seconds) || 0))} down</span></button>`;
+  }).join("") : `<p class="empty">No stops yet. Press Start demo on the Live page.</p>`;
+  const box = $("#stops-list");
+  if (box.dataset.html !== html) { box.innerHTML = html; box.dataset.html = html; }
+}
 
 function renderAll() { for (const m of state.machines) renderFeed(m, null); renderStatus(); renderAI(); renderPipeline(); }
 const el = (m) => $(`#m-${CSS.escape(m.machine_id)}`);
@@ -522,11 +657,13 @@ function openEvents(stopId) {
   const items = Array.isArray(inv?.events_used) ? inv.events_used : [];
   const machine = state.machines.find((m) => m.machine_id === inv?.machine_id)?.name ?? "";
   const chain = keyChain(inv, items);
-  let lastSec = "";
+  const stop = state.stops.find((s) => s.stop_id === stopId);
+  const TAG = { Alarm: "var(--fault)", Warning: "var(--warn)", Info: "var(--info)" };
   const facts = chain.map((c) => {
-    const sec = clock(c.it.t);
-    const same = sec === lastSec; lastSec = sec;
-    return `<div class="fact">${same ? "" : `<time>${sec}</time>`}${esc(c.it.text)}</div>`;
+    const m = /^(Alarm|Warning): /.exec(c.it.text);
+    const kind = m ? m[1] : "Info";
+    const after = stop && c.it.t > stop.stopped_at;
+    return `<div class="fact${after ? " after" : ""}"><div class="fh"><span class="ft" style="--t:${TAG[kind]}">${kind.toUpperCase()}</span>${clock(c.it.t)}${after ? " · <i>after the stop</i>" : ""}</div>${esc(c.it.text.replace(/^(Alarm|Warning): /, ""))}</div>`;
   }).join("");
   const checks = Array.isArray(inv?.checks) ? inv.checks : [];
   $("#ev-machine").textContent = machine;
@@ -679,9 +816,6 @@ function renderStatus() {
       if (kv.innerHTML !== html) kv.innerHTML = html;
       kv.hidden = false;
     } else kv.hidden = true;
-    // The machine's dot in the side menu follows its status colour.
-    const dot = $(`#nav-machines [data-view="${CSS.escape(m.machine_id)}"] .d`);
-    if (dot) dot.style.setProperty("--c", n.c);
   }
 }
 
@@ -756,6 +890,37 @@ function renderPipeline() {
   countTo($("#st-down"), Math.round(down), fmtDuration);
   if (state.machines.length) renderStatus();
 }
+// ---------- Background: three curved lines with colour flowing slowly along them ----------
+(() => {
+  const cv = $("#flow-bg"), ctx = cv.getContext("2d");
+  const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  const size = () => { cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; };
+  size(); addEventListener("resize", size);
+  const LINES = ["M-50 880 C 150 700, 260 420, 600 330 S 1100 70, 1350 150 S 1600 250, 1700 110",
+                 "M-50 840 C 170 660, 290 400, 640 300 S 1130 40, 1380 120 S 1610 220, 1700 80",
+                 "M-50 920 C 130 740, 230 460, 560 360 S 1070 100, 1320 180 S 1590 280, 1700 150"]
+    .map((d, i) => ({ p: new Path2D(d), phase: i * 140, a: [1, .6, .4][i] }));
+  const COLS = ["#9945ff", "#7a6bff", "#5b8fff", "#3cb8e0", "#19e3b1", "#3cb8e0", "#5b8fff", "#7a6bff", "#9945ff"];
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function frame(now) {
+    const t = now / 1000;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.setTransform(cv.width / 1600, 0, 0, cv.height / 900, 0, 0); // drawn in a 1600×900 space, stretched to the window
+    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    for (const L of LINES) {
+      // One long colour wave sliding left to right; it always covers the whole width, so it never jumps.
+      const span = 1400, off = (t * 45 + L.phase) % span;
+      const g = ctx.createLinearGradient(off - span * 3, 0, off + span * 2, 0);
+      for (let k = 0; k < 5; k++) COLS.forEach((c, j) => g.addColorStop((k + j / (COLS.length - 1)) / 5 * 0.9999, c));
+      ctx.strokeStyle = g;
+      for (const [w, a] of [[22, .05], [10, .10], [5, .22], [2.2, .95]]) { ctx.lineWidth = w; ctx.globalAlpha = a * L.a; ctx.stroke(L.p); }
+    }
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    if (!still) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+
 // Numbers glide to their new value instead of jumping.
 function countTo(el, target, format) {
   const from = Number(el.dataset.n ?? 0);

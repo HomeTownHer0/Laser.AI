@@ -91,8 +91,11 @@ export class LiveEngine {
     every(5000, () => this.updatePipeline(), "pipeline");
     every(2000, () => this.updateStops(), "stops");
     // Every 5 minutes: drop live rows older than LIVE_KEEP_HOURS (default 1 hour), so Supabase never fills up.
+    // Never touch the current run: its stops and reports stay until the presenter presses Reset,
+    // even if the page sits paused for hours.
     every(5 * 60_000, async () => {
-      const r = await deleteLiveRows(this.pool, new Date(Date.now() - KEEP_HOURS * 3600_000));
+      const keepFrom = Math.min(Date.now() - KEEP_HOURS * 3600_000, Date.parse(this.runStart));
+      const r = await deleteLiveRows(this.pool, new Date(keepFrom));
       if (r.readings + r.alarms + r.stops) console.log(`Trimmed live data older than ${KEEP_HOURS} h: ${r.readings} readings, ${r.alarms} alarms, ${r.stops} stops.`);
     }, "trim");
   }

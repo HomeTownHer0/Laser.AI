@@ -52,6 +52,13 @@ export function buildPrompt(machineName: string, contextLinesIn: string[], stopC
     ...contextLines,
     ``,
     `Investigate like a service engineer: what happened, in what order, and the most likely reason. Only use what is in`,
+    `these events. Separate the ROOT CAUSE from SYMPTOMS: warnings that were already cleared before the stop are background,`,
+    `not the cause, unless they directly connect to it. Ask what changed just before the stop (a program was started or`,
+    `restarted, a sheet was or was NOT loaded, an operator action). Known laser pattern: if height control drives the Z axis`,
+    `onto its lower limit right after a program starts, the head most likely found no metal under it, for example the program`,
+    `ran over a scrap skeleton or an already cut sheet instead of a fresh full sheet (check whether a new sheet was loaded and`,
+    `the skeleton removed since the last program), a missing sheet, or a wrong sheet position.`,
+    `Again: only use what is in`,
     `these events; you see alarms and states, not sensor readings, so say "likely" where you infer. Write for a shop floor:`,
     `plain English, no alarm numbers, no dates. Times: copy the clock times exactly as written in the events (hh:mm:ss.ss).`,
     `Order: events with the same clock second happened at the same moment; never say "then", "after" or "moments later" between them.`,
@@ -65,7 +72,7 @@ export function buildPrompt(machineName: string, contextLinesIn: string[], stopC
     ` "case_facts": [the [line numbers] of the 2 to 5 errors or warnings that are the key facts of the case, in time order; include any that got worse after the stop],`,
     ` "case_reasoning": "1 to 2 short sentences, professional and plain: what these facts point to when taken together (connect them; do not just repeat each alarm)",`,
     ` "case_conclusion": "1 short sentence: the most likely cause and where to look",`,
-    ` "sure": "high, medium or low: how sure you are of the cause from these events alone; say low if several unrelated alarms make the cause unclear"}`,
+    ` "sure": "high, medium or low: how sure you are of the root cause from these events alone; say high only if the events clearly show it; say medium or low if several alarms could explain it"}`,
   ].join("\n");
 }
 
@@ -150,14 +157,14 @@ async function runAnthropicApi(prompt: string, timeoutMs: number): Promise<Inves
   return parseAnswer(body.content.map((c: any) => c.text ?? "").join(""));
 }
 
-// "Auto": the cheapest model that's good enough. Haiku writes the report; if Haiku says it isn't sure
+// "Work Smarter": the cheapest model that's good enough. Haiku writes the report; unless Haiku is fully sure
 // (for example several unrelated alarms at once), Sonnet writes it instead. Picking a fixed model skips this.
 export const AUTO = { cheap: { id: "claude-haiku-5-5", alias: "haiku", name: "Claude Haiku 5.5" }, strong: { id: "claude-sonnet-5-5", alias: "sonnet", name: "Claude Sonnet 5.5" } };
 const NAMES: Record<string, string> = { "claude-haiku-5-5": "Claude Haiku 5.5", "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-opus-5-5": "Claude Opus 5.5", "claude-fable-5-2": "Claude Fable 5.2" };
 
 export async function withAuto(ask: (which: typeof AUTO.cheap) => Promise<Investigation>): Promise<Investigation> {
   const first = await ask(AUTO.cheap);
-  if (first.sure !== "low") return { ...first, analyzer: `${AUTO.cheap.name} (Work Smarter)` };
+  if (first.sure === "high") return { ...first, analyzer: `${AUTO.cheap.name} (Work Smarter)` };
   console.log("Auto: Haiku wasn't sure, asking Sonnet.");
   const second = await ask(AUTO.strong);
   return { ...second, analyzer: `${AUTO.strong.name} (Work Smarter: Haiku wasn't sure)` };

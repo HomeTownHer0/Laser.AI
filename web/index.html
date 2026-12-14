@@ -792,10 +792,10 @@ function drawAi() {
   const h = st.health ?? {};
   const onKey = st.provider !== "claude-login";
   b.innerHTML = `<div class="acct"><span class="ico">${LOGO[st.provider] ?? LOGO.compatible}</span>${onKey ? `Key …${esc(st.keyEnd ?? "")} <small>· saved on this Mac only</small>` : "No key needed"}</div>
-    <div class="arow"><div><b>${esc(SHORT[st.provider] ?? st.label)}</b><small>${st.auto ? "Smart AI is on" : onKey ? `Model ${esc(st.model ?? "default")}` : "Model: Claude Sonnet 5.5"}</small></div>
+    <div class="arow"><div><b>${esc(SHORT[st.provider] ?? st.label)}</b><small>${st.auto ? "Work Smarter is on" : onKey ? `Model ${esc(st.model ?? "default")}` : "Model: Claude Sonnet 5.5"}</small></div>
       <div class="rbtns">${onKey ? `<button class="rbtn" data-ai="retest" type="button">Test key</button>` : ""}<button class="rbtn" data-ai="list" type="button">⇄ Switch AI</button><button class="rbtn out" data-ai="disconnect" type="button">⏻ Disconnect</button></div></div>
     ${st.auto !== null && st.auto !== undefined ? `<button class="autorow" data-ai="auto" type="button" role="switch" aria-checked="${st.auto}">
-      <div><b>Smart AI</b><small>Saves you money by matching the right AI to each job.</small></div>
+      <div><b>Work Smarter</b><small>Saves you money by matching the right AI to each job.</small></div>
       <span class="sw${st.auto ? " on" : ""}"><i></i></span></button>` : ""}
     <p class="ai-msg" id="ai-msg"></p>
     ${failingNow() ? `<div class="warnbox"><b>${/broken format/.test(h.lastError ?? "") ? "Your key works, but the last answer came back garbled" : "Your key failed on the last report"} (${wallClock(h.lastFailAt)}).</b> ${esc(h.lastError ?? "")} The Claude login wrote that report instead, so it still arrived.</div>` : ""}`;
@@ -811,7 +811,7 @@ const STARTER = {
   mistral: [mdl("mistral-large-latest", "Mistral Large"), mdl("mistral-medium-latest", "Mistral Medium"), mdl("mistral-small-latest", "Mistral Small")],
   deepseek: [mdl("deepseek-chat", "DeepSeek Chat"), mdl("deepseek-reasoner", "DeepSeek Reasoner")],
   perplexity: [mdl("sonar", "Sonar"), mdl("sonar-pro", "Sonar Pro"), mdl("sonar-reasoning-pro", "Sonar Reasoning Pro")],
-  anthropic: [{ id: "auto", name: "Smart AI: cheapest that's good enough" }, { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" }, { id: "claude-opus-5-5", name: "Claude Opus 5.5" }, { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" }, { id: "claude-fable-5-2", name: "Claude Fable 5.2" }],
+  anthropic: [{ id: "auto", name: "Work Smarter: cheapest that's good enough" }, { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" }, { id: "claude-opus-5-5", name: "Claude Opus 5.5" }, { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" }, { id: "claude-fable-5-2", name: "Claude Fable 5.2" }],
 };
 const TAG = { auto: "Recommended. Haiku, or Sonnet when Haiku isn't sure", "claude-sonnet-5-5": "fast, good", "claude-opus-5-5": "smartest, costs more", "claude-haiku-5-5": "fastest, cheapest", "claude-fable-5-2": "most capable, costs most" };
 function fillModels(list, chosen, def) {

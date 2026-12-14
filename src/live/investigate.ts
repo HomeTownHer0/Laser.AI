@@ -157,10 +157,10 @@ const NAMES: Record<string, string> = { "claude-haiku-5-5": "Claude Haiku 5.5", 
 
 export async function withAuto(ask: (which: typeof AUTO.cheap) => Promise<Investigation>): Promise<Investigation> {
   const first = await ask(AUTO.cheap);
-  if (first.sure !== "low") return { ...first, analyzer: `${AUTO.cheap.name} (Smart AI)` };
+  if (first.sure !== "low") return { ...first, analyzer: `${AUTO.cheap.name} (Work Smarter)` };
   console.log("Auto: Haiku wasn't sure, asking Sonnet.");
   const second = await ask(AUTO.strong);
-  return { ...second, analyzer: `${AUTO.strong.name} (Smart AI: Haiku wasn't sure)` };
+  return { ...second, analyzer: `${AUTO.strong.name} (Work Smarter: Haiku wasn't sure)` };
 }
 
 export async function investigate(machineName: string, contextLines: string[], timeoutMs = 120_000, stopClock?: string): Promise<Investigation> {

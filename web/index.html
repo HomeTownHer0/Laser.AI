@@ -400,7 +400,7 @@
   </div>
 
   <div class="body" id="body">
-    <div class="hero"><h1>Stop guessing. Start cutting.<span>Your competitors fix it later. You fix it now.</span></h1><p>Data streams from the machines to the cloud. When one stops on a fault, AI explains why.</p></div>
+    <div class="hero"><h1>Stop Guessing &amp; Start Cutting<span>Your competitors fix it later. You fix it now.</span></h1><p>Data streams from the machines to the cloud. When one stops on a fault, AI explains why.</p></div>
     <div>
       <div id="live-page">
       <div class="card">
@@ -1047,9 +1047,11 @@ function renderPipeline() {
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
     if (tag) {
-      const sx = innerWidth / 1600, off = (t * 45 + LINES[0].phase) % 1400, left = tag.getBoundingClientRect().left;
-      tag.style.backgroundSize = `${1400 * sx}px 100%`;
-      tag.style.backgroundPosition = `${(off - 4200) * sx - left}px 0`;
+      // The words start at the color the lines have on the right, next to the headline, and change at the
+      // same pace. The colors are spread 3x wider over the words so they fade gently instead of showing every band.
+      const sx = innerWidth / 1600, off = (t * 45 + LINES[0].phase) % 1400, W = 3, REF = 1300;
+      tag.style.backgroundSize = `${1400 * sx * W}px 100%`;
+      tag.style.backgroundPosition = `${-((REF - off + 4200) % 1400) * sx * W}px 0`;
     }
     if (!still) requestAnimationFrame(frame);
   }

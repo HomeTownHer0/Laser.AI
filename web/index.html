@@ -1029,6 +1029,9 @@ function renderPipeline() {
     .map((d, i) => ({ p: new Path2D(d), phase: i * 140, a: [1, .6, .4][i] }));
   const COLS = ["#9945ff", "#7a6bff", "#5b8fff", "#3cb8e0", "#19e3b1", "#3cb8e0", "#5b8fff", "#7a6bff", "#9945ff"];
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // The colored headline line uses the same color wave as the first line, so its colors move in step with it.
+  const tag = $(".hero h1 span");
+  if (tag) { tag.style.backgroundImage = `linear-gradient(90deg, ${COLS.join(", ")})`; tag.style.backgroundRepeat = "repeat-x"; }
   function frame(now) {
     const t = now / 1000;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
@@ -1043,6 +1046,11 @@ function renderPipeline() {
       for (const [w, a] of [[22, .05], [10, .10], [5, .22], [2.2, .95]]) { ctx.lineWidth = w; ctx.globalAlpha = a * L.a; ctx.stroke(L.p); }
     }
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+    if (tag) {
+      const sx = innerWidth / 1600, off = (t * 45 + LINES[0].phase) % 1400, left = tag.getBoundingClientRect().left;
+      tag.style.backgroundSize = `${1400 * sx}px 100%`;
+      tag.style.backgroundPosition = `${(off - 4200) * sx - left}px 0`;
+    }
     if (!still) requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

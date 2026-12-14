@@ -802,7 +802,15 @@ function drawAi() {
 }
 
 // Model dropdown: a short starter list, then the AI's own current list as soon as a key is pasted.
+// Other AIs: their main current models (checked Dec 2026). Once a key is pasted, the AI's own live list replaces these.
+const mdl = (id, name) => ({ id, name });
 const STARTER = {
+  openai: [mdl("gpt-6.2-sol", "GPT-6.2 Sol"), mdl("gpt-6.3-astra", "GPT-6.3 Astra"), mdl("gpt-6.1-terra", "GPT-6.1 Terra"), mdl("gpt-6-luna", "GPT-6 Luna")],
+  gemini: [mdl("gemini-3.6-flash", "Gemini 3.6 Flash"), mdl("gemini-4-hydrogen", "Gemini 4 Hydrogen"), mdl("gemini-4-carbon", "Gemini 4 Carbon"), mdl("gemini-4-neon", "Gemini 4 Neon"), mdl("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite")],
+  xai: [mdl("grok-4.7", "Grok 4.7"), mdl("grok-4.6", "Grok 4.6"), mdl("grok-4.5", "Grok 4.5"), mdl("grok-build-0.1", "Grok Build 0.1")],
+  mistral: [mdl("mistral-large-latest", "Mistral Large"), mdl("mistral-medium-latest", "Mistral Medium"), mdl("mistral-small-latest", "Mistral Small")],
+  deepseek: [mdl("deepseek-chat", "DeepSeek Chat"), mdl("deepseek-reasoner", "DeepSeek Reasoner")],
+  perplexity: [mdl("sonar", "Sonar"), mdl("sonar-pro", "Sonar Pro"), mdl("sonar-reasoning-pro", "Sonar Reasoning Pro")],
   anthropic: [{ id: "auto", name: "Smart AI: cheapest that's good enough" }, { id: "claude-sonnet-5-5", name: "Claude Sonnet 5.5" }, { id: "claude-opus-5-5", name: "Claude Opus 5.5" }, { id: "claude-haiku-5-5", name: "Claude Haiku 5.5" }, { id: "claude-fable-5-2", name: "Claude Fable 5.2" }],
 };
 const TAG = { auto: "Recommended. Haiku, or Sonnet when Haiku isn't sure", "claude-sonnet-5-5": "fast, good", "claude-opus-5-5": "smartest, costs more", "claude-haiku-5-5": "fastest, cheapest", "claude-fable-5-2": "most capable, costs most" };

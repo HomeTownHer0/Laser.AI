@@ -1011,7 +1011,8 @@ function renderPipeline() {
 
   const shown = state.demo?.state === "ready" ? 0 : total;
   $("#st-events").textContent = shown ? `${shown.toLocaleString()} machine events collected${live ? ` · live, last ${ago} s ago` : ""}` : "Waiting for Start demo";
-  const stops = state.stops.filter((x) => x.kind !== "short pause");
+  // Only stops on a fault count: operator stops (loading, setup) are normal work, not downtime.
+  const stops = state.stops.filter((x) => x.kind === "fault");
   const down = stops.reduce((sum, x) => sum + (Number(x.down_seconds) || 0), 0);
   countTo($("#st-down"), Math.round(down), fmtDuration);
   if (state.machines.length) renderStatus();

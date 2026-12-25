@@ -18,7 +18,7 @@ TRUMPF OPC UA proxy instead.
   network inside Docker, and the collector connects out to Supabase.
 - **Adds only:** the collector inserts new rows into `signal_readings` and `alarm_events`. It never
   changes or deletes anything.
-- **Password:** read at start from `.env` next to the project (never copied into the image, never in git).
+- **Password:** read at start from `docker/collector.env`, a login that can only add data (never copied into the image, never in git).
 
 ## Commands (run in the project folder)
 
@@ -43,5 +43,5 @@ the recording files carry the original 9 March 2021 times.
 
 ## On a Raspberry Pi
 
-Use a 64-bit OS (Raspberry Pi OS 64-bit), install Docker, copy this project folder and the `.env` file
-to the Pi, then run the same `up` command. The images build for the Pi's arm64 chip automatically.
+Use a 64-bit OS (Raspberry Pi OS 64-bit), install Docker, copy this project folder with its
+`docker/collector.env` file to the Pi, then run the same `up` command. The images build for the Pi's arm64 chip automatically.

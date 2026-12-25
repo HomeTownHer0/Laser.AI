@@ -939,7 +939,7 @@ function renderStatus() {
     const kv = $("[data-kv]", row);
     if (last) {
       const what = inv?.headline ? shortCause(inv.headline) : last.cause?.text ?? "Fault";
-      const look = inv?.where_to_look ? cap(inv.where_to_look) : inv ? "" : "Report coming…";
+      const look = inv?.where_to_look ? cap(inv.where_to_look) : inv || state.investigations.some((i) => i.stop_id === last.stop_id && i.status === "failed") ? "" : "Report coming…";
       const html = `<span>Last stop</span><div>${clock(last.stopped_at).slice(0, 5)} · ${esc(what)}</div>${look ? `<span>Look at</span><div>${esc(look)}</div>` : ""}`;
       if (kv.innerHTML !== html) kv.innerHTML = html;
       kv.hidden = false;
@@ -982,8 +982,9 @@ function renderAI() {
     } else {
       const stop = state.stops.find((s) => s.stop_id === inv.stop_id);
       box.className = "box report idle";
-      box.innerHTML = `<p class="lbl">AI not available</p>
-        <p>${stop?.cause ? `Plain-code cause: <b style="color:var(--text)">${esc(stop.cause.text)}</b>. ` : ""}${esc(inv.error ?? "")}</p>`;
+      box.innerHTML = `<p class="lbl">Basic cause · no AI report</p>
+        <p>${stop?.cause ? `<b style="color:var(--text)">${esc(stop.cause.text)}</b>. ` : ""}For the full report, connect an AI at the top right.</p>
+        <p class="k">${esc(inv.error ?? "")}</p>`;
     }
     delete box.dataset.html;
   }

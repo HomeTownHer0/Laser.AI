@@ -38,17 +38,68 @@ This Mac:  page server (localhost): live event feed, stop finder, AI report --> 
   "Connect your AI" on the page lets a shop use its own Claude, ChatGPT, Gemini or other AI key.
 - **Page** (`web/index.html`): Start demo / Reset, two machines side by side, approved reports, offline backup.
 
-## Run the demo (Mac)
+## Try it (no accounts needed)
 
-Needs Node.js 22.13+, Docker Desktop, and once: `npm install`, `npm run setup:supabase` (database password),
-`npm run setup:collector-login` (collector's own login), `npm run ai:login` (sign Claude Code in), and
-optionally Supabase's certificate saved as `data/supabase-ca.crt` (so the database's identity is checked).
+This plays the demo from your own computer. Mac only for now.
 
-```bash
-npm run demo          # pre-flight check, then opens http://localhost:4321 on "Ready"
-npm run demo:stop     # stop everything
-npm run demo:offline  # backup with no internet: plays from this Mac
-```
+1. Install [Node.js](https://nodejs.org) 22.13 or newer.
+2. Open Terminal and download this project:
+
+   ```bash
+   git clone https://github.com/HomeTownHer0/laser-data.git
+   cd laser-data
+   ```
+
+   No `git`? On GitHub, click **Code**, then **Download ZIP**. Unzip it, type `cd ` in Terminal (with a space after
+   it), drag the folder into the window and press Enter.
+3. Install what it needs:
+
+   ```bash
+   npm install
+   ```
+
+4. Start it:
+
+   ```bash
+   npm run demo:offline
+   ```
+
+   The page opens at http://localhost:4321.
+5. Click **Start demo**. Both machines stop within about 40 seconds. Without an AI, you see the basic cause of each
+   stop. With an AI, you get the full report. See [Connect your AI](#connect-your-ai).
+6. When you're done:
+
+   ```bash
+   npm run demo:stop
+   ```
+
+## Run it with your own database
+
+Same demo, but the machine data goes through a collector and your own cloud database first. Do the steps above, then:
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it.
+2. Make a free account at [supabase.com](https://supabase.com) and create a new, empty project. Save the database
+   password it gives you.
+3. In your project, click **Connect** at the top, choose **Session pooler** and copy the connection string.
+4. Connect it. This asks for the string and the password, then builds the tables for you:
+
+   ```bash
+   npm run setup:supabase
+   ```
+
+5. Start it. The first time takes a few minutes:
+
+   ```bash
+   npm run demo
+   ```
+
+6. Click **Start demo**. When you're done, run `npm run demo:stop`.
+
+**If something goes wrong**, the start command says what the problem is and how to fix it. Free Supabase projects pause
+when nobody uses them for a while. If that happens, open your project on supabase.com and restore it.
+
+**Using an AI to set this up?** It can run every step except the ones that need you: making the accounts, and typing
+the database password in step 4.
 
 ## Connect your AI
 
@@ -58,7 +109,8 @@ The AI writes the report when a machine stops. You pick which AI, and it runs on
 
 1. Start the demo and click the AI button at the top of the page. It says **Connect AI**, or the name of the AI
    you're using now.
-2. Pick your AI. **Claude login** uses the Claude plan you're signed in to on this Mac, so there's no key to paste.
+2. Pick your AI. **Claude login** uses your Claude plan, so there's no key to paste. It needs
+   [Claude Code](https://code.claude.com/docs/en/setup) on your Mac: install it, then run `npm run ai:login` once.
    For ChatGPT, Gemini, Grok and the others, click **View more AIs**.
 3. If your AI needs a key, paste it in. The page tells you where to get one.
 4. Click **Connect**.
@@ -77,3 +129,7 @@ Your key is saved only on this Mac, and the page only ever shows the last 4 char
 `vendor/OpcUaMachineTools` is TRUMPF's MIT-licensed repository
 ([source](https://github.com/TRUMPF-IoT/OpcUaMachineTools)). Only the parts this project uses are included (the demo
 server and its two recordings), unchanged, with TRUMPF's license file.
+
+## Disclaimer
+
+This is for demo purposes only. The real live version is coming soon.

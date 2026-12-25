@@ -13,7 +13,7 @@ console.log("\nStopping the Laser Data demo\n");
 // The page server: the one we started, plus any old copy still holding port 4321 (only ours).
 const pids = new Set<string>();
 if (existsSync(PID_FILE)) pids.add(readFileSync(PID_FILE, "utf8").trim());
-for (const p of spawnSync("lsof", ["-nP", "-ti", "tcp:4321", "-sTCP:LISTEN"], { encoding: "utf8" }).stdout.trim().split("\n")) if (p) pids.add(p);
+for (const p of spawnSync("lsof", ["-nP", "-ti", "tcp:4321", "-sTCP:LISTEN"], { encoding: "utf8" }).stdout?.trim().split("\n") ?? []) if (p) pids.add(p);
 let stopped = 0;
 for (const pid of pids) {
   const cmd = spawnSync("ps", ["-o", "command=", "-p", pid], { encoding: "utf8" }).stdout;

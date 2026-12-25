@@ -10,8 +10,9 @@ Docker box (2 machines + collector) → Supabase → live engine on this Mac →
 ## One-time setup
 
 1. Docker Desktop installed and running.
-2. `.env` has the Supabase password (`npm run setup:supabase`).
-3. Sign Claude Code in with your Claude account, so the AI can investigate without an API key:
+2. Connected to your own Supabase project (`npm run setup:supabase`, see the README). It builds the tables, saves the
+   settings to `.env` and makes the collector's login.
+3. Optional: sign Claude Code in with your Claude account, so the AI can investigate without an API key:
    ```bash
    npm run ai:login
    ```

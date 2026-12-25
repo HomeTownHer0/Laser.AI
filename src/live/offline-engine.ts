@@ -106,7 +106,9 @@ export class OfflineEngine {
     }
     if (fresh.length) { this.feed.push(...fresh); this.emit("feed", fresh); }
     if (Math.round(elapsed * 4) % 4 === 0) { this.updateStops(); this.emit("pipeline", this.pipeline()); }
-    if (this.next >= this.rows.length && this.timer) { clearInterval(this.timer); this.timer = null; }
+    // Keep going after the last recorded event: the stops still need their reports. updateStops() ends the run
+    // once both are in. Safety net: never longer than 5 minutes.
+    if (elapsed > 300 && this.timer) { clearInterval(this.timer); this.timer = null; this.setDemo("finished", "Stopped after 5 minutes."); }
   }
 
   private updateStops() {
@@ -159,7 +161,7 @@ export class OfflineEngine {
     } catch (e) {
       const cached = loadFromCache(m, alarm);
       if (cached) Object.assign(inv, cached, { events_used: items, key_events: [], status: "done", analyzer: "saved answer from an earlier run (AI not reachable)", finished_at: new Date().toISOString() });
-      else Object.assign(inv, { status: "failed", error: `AI not reachable and no saved answer yet (${(e as Error).message})`, finished_at: new Date().toISOString() });
+      else Object.assign(inv, { status: "failed", error: `No AI report: ${(e as Error).message}`, finished_at: new Date().toISOString() });
     }
     this.running.delete(stopId);
     this.emit("stops", { stops: this.stopsState, investigations: this.investigations });

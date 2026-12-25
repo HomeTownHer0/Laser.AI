@@ -12,9 +12,9 @@ const env = process.env;
 
 // Parents before children, so every link (e.g. reading -> machine) already exists.
 const TABLES: [string, string][] = [
-  ["machines", "machine_id"], ["signals", "node_id"], ["suppliers", "supplier_id"], ["settings", "setting_key"],
+  ["machines", "machine_id"], ["signals", "node_id"],
   ["signal_readings", "reading_id"], ["alarm_events", "event_id"], ["program_runs", "run_id"],
-  ["gas_incidents", "incident_id"], ["stops", "stop_id"], ["parts", "part_id"], ["stock", "part_id"], ["orders", "order_id"],
+  ["gas_incidents", "incident_id"], ["stops", "stop_id"],
 ];
 // Tables our builders rebuild from scratch: online copies are cleared per machine first,
 // so a stop or run that no longer exists on the Mac does not linger online.

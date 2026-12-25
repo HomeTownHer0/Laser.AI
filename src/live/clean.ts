@@ -1,5 +1,5 @@
 // Wipe ALL live data from the online logbook (rows the Docker box made, ids starting with "live:").
-// The original recordings, stockroom, orders and settings are not touched.
+// The original recordings are not touched.
 // Run it with:  npm run live:clean
 import { supabasePool } from "../supabase.ts";
 import { deleteLiveRows } from "./cleanup.ts";

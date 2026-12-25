@@ -24,7 +24,6 @@ const show = async (name: string, args: Record<string, unknown> = {}, maxLines =
 
 await show("get_overview");
 await show("list_gas_incidents", {}, 12);
-await show("get_gas_status", {}, 60);
 await show("list_program_runs", {}, 5);
 await show("list_alarms", { gas_only: true, limit: 2 });
 await client.close();

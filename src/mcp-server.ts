@@ -3,21 +3,19 @@
 // An AI app (Claude Desktop, Claude Code, ...) starts this program and asks it questions
 // through "tools". Every tool here only LOOKS at the database:
 //   * the database is opened read-only, so a write is refused by SQLite itself;
-//   * there is no tool that writes, orders, or talks to the machine.
-// Ordering comes in a later step, behind a person's approval.
+//   * there is no tool that writes or talks to the machine.
 //
 // Run by an AI app, not by hand. To test it:  npm run mcp:test
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { openDbReadOnly } from "./db.ts";
-import { computeGasStatus } from "./gas-status.ts";
 import { GAS_ALARMS } from "./gas-alarms.ts";
 
 const db = openDbReadOnly();
 const server = new McpServer({ name: "laser-data", version: "0.1.0" });
 
-// Every answer is JSON text, and says what is real and what is simulated.
+// Every answer is JSON text.
 const answer = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] });
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 
@@ -26,7 +24,7 @@ server.registerTool(
   {
     title: "Overview",
     description:
-      "Start here. Lists the machines, how much data there is, and which data is REAL (from the machine) or SIMULATED (made up for the demo).",
+      "Start here. Lists the machines, how much data there is, and where it comes from.",
     inputSchema: {},
     annotations: readOnly,
   },
@@ -40,12 +38,10 @@ server.registerTool(
         alarm_events: count("alarm_events"),
         program_runs: count("program_runs"),
         gas_incidents: count("gas_incidents"),
-        parts: count("parts"),
       },
       real_data: "Signal readings, alarms, program runs and gas incidents come from a real TRUMPF TruLaser recording (9 March 2021, about 14.5 minutes), replayed by TRUMPF's open-source demo server.",
-      simulated_data: "Suppliers, parts, prices, part life, delivery times, stock on the shelf and machine hours per day are SIMULATED.",
       times: "All times are UTC.",
-      access: "Read-only. Nothing here can change the database, place an order, or touch the machine.",
+      access: "Read-only. Nothing here can change the database or touch the machine.",
     });
   },
 );
@@ -80,18 +76,6 @@ server.registerTool(
       })),
     );
   },
-);
-
-server.registerTool(
-  "get_gas_status",
-  {
-    title: "Gas status and reorder math",
-    description:
-      "Nitrogen stock, use per day, reorder point and suggested order, computed in plain code with every input shown. Use these numbers as they are; do not recalculate them. Also gives the latest gas incident.",
-    inputSchema: {},
-    annotations: readOnly,
-  },
-  async () => answer(computeGasStatus(db)),
 );
 
 server.registerTool(

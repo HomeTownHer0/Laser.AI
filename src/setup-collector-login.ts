@@ -56,8 +56,8 @@ await test.connect();
 const results: string[] = [];
 await test.query(`INSERT INTO signals (node_id, signal_path, data_type) VALUES ('59', 'x', 'x') ON CONFLICT (node_id) DO NOTHING`);
 results.push("add data: allowed");
-for (const [what, sql] of [["read orders", "SELECT * FROM orders LIMIT 1"], ["read machine data", "SELECT value_json FROM signal_readings LIMIT 1"],
-  ["delete machine data", "DELETE FROM signal_readings WHERE false"], ["change settings", "UPDATE settings SET setting_value = setting_value WHERE false"]] as const) {
+for (const [what, sql] of [["read AI reports", "SELECT * FROM investigations LIMIT 1"], ["read machine data", "SELECT value_json FROM signal_readings LIMIT 1"],
+  ["delete machine data", "DELETE FROM signal_readings WHERE false"], ["change stops", "UPDATE stops SET kind = kind WHERE false"]] as const) {
   try { await test.query(sql); results.push(`${what}: ALLOWED (unexpected)`); } catch { results.push(`${what}: refused`); }
 }
 await test.end();

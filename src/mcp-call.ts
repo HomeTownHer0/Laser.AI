@@ -1,14 +1,14 @@
 // Call one tool on one of our MCP servers, exactly as an AI app would, and print the answer.
-//   npm run mcp:call -- laser-data get_gas_status
-//   npm run mcp:call -- laser-orders propose_order '{"part_id":"SIM-N2-BUNDLE","quantity":1,...}'
+//   npm run mcp:call -- laser-data get_overview
+//   npm run mcp:call -- laser-data list_alarms '{"limit":5}'
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { join } from "node:path";
 
-const SERVERS: Record<string, string> = { "laser-data": "mcp-server.ts", "laser-orders": "mcp-orders.ts" };
+const SERVERS: Record<string, string> = { "laser-data": "mcp-server.ts" };
 const [serverName, tool, json] = process.argv.slice(2);
 if (!SERVERS[serverName] || !tool) {
-  console.error("Use: npm run mcp:call -- <laser-data|laser-orders> <tool> ['{json arguments}']");
+  console.error("Use: npm run mcp:call -- laser-data <tool> ['{json arguments}']");
   process.exit(1);
 }
 const client = new Client({ name: "mcp-call", version: "0.1.0" });

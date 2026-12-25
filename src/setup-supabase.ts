@@ -19,7 +19,7 @@ import { SIGNALS } from "./signals.ts";
 const ROOT = join(import.meta.dirname, "..");
 const ENV = join(ROOT, ".env");
 const TABLES = ["machines", "signals", "signal_readings", "alarm_events", "program_runs", "gas_incidents",
-  "suppliers", "parts", "stock", "settings", "orders", "stops", "investigations"];
+  "stops", "investigations"];
 
 function stop(problem: string): never {
   console.log(`\n${problem}\nNothing saved.`);

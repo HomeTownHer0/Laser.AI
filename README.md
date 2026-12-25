@@ -17,6 +17,8 @@ Both machines have stopped, and each one has a report that says what happened, t
 
 Click **4 errors led to this** on a report to see the facts behind it, what they point to and what to look at first.
 
+These screenshots are from the demo, which replays real recorded data from two TRUMPF machines.
+
 ## How it fits together
 
 ```

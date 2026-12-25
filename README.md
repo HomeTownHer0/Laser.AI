@@ -46,8 +46,8 @@ This plays the demo from your own computer. Mac only for now.
 2. Open Terminal and download this project:
 
    ```bash
-   git clone https://github.com/HomeTownHer0/laser-data.git
-   cd laser-data
+   git clone https://github.com/HomeTownHer0/Laser.AI.git
+   cd Laser.AI
    ```
 
    No `git`? On GitHub, click **Code**, then **Download ZIP**. Unzip it, type `cd ` in Terminal (with a space after

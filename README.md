@@ -1,8 +1,8 @@
 # Laser Data: "Why did the machine stop?"
 
-Live downtime diagnosis for laser cutting machines. Machine data streams from a read-only collector into a
+Live diagnosis for TRUMPF laser cutting machines. Machine data streams from a read-only collector into a
 cloud database; when a machine stops on a fault, plain code finds the stop and its likely cause, and an AI
-writes a short report a technician can act on.
+writes a short report a operator, maintenance or service engineer can act on.
 
 **Status:** working demo. Machine data comes from two real recordings that ship with TRUMPF's open-source
 OPC UA demo server, replayed as live machines. Not affiliated with or endorsed by TRUMPF.

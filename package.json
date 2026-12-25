@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "mock-data": "node --experimental-strip-types --no-warnings scripts/make-mock-data.ts",
     "db:create": "node --experimental-strip-types --no-warnings src/create-db.ts",
     "db:load": "node --experimental-strip-types --no-warnings src/load-recording.ts",
     "programs": "node --experimental-strip-types --no-warnings src/build-programs.ts",

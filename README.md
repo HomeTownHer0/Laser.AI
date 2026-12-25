@@ -60,8 +60,7 @@ The AI writes the report when a machine stops. You pick which AI, and it runs on
    you're using now. If one is already connected, click **Switch AI**.
 2. Pick your AI. **Claude login** uses the Claude plan you're signed in to on this Mac, so there's no key to paste.
    For ChatGPT, Gemini, Grok and the others, click **View more AIs**.
-3. If your AI needs a key, paste it in. The page tells you where to get one. **Other AI** also needs its web address
-   and model name.
+3. If your AI needs a key, paste it in. The page tells you where to get one. **Other AI** .
 4. Click **Connect**. It tests the key first, and nothing is saved if the key doesn't work.
 
 Your key is saved only on this Mac, and the page only ever shows the last 4 characters. To stop using an AI, click

@@ -7,6 +7,12 @@ writes a short report a technician can act on.
 **Status:** working demo. Machine data comes from two real recordings that ship with TRUMPF's open-source
 OPC UA demo server, replayed as live machines. Not affiliated with or endorsed by TRUMPF.
 
+## What it looks like
+
+![The demo page: both machines stopped, each with a report](docs/images/demo-page.png)
+
+Both machines have stopped, and each one has a report that says what happened, the likely cause and where to look first.
+
 ## How it fits together
 
 ```

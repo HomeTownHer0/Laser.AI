@@ -13,6 +13,10 @@ OPC UA demo server, replayed as live machines. Not affiliated with or endorsed b
 
 Both machines have stopped, and each one has a report that says what happened, the likely cause and where to look first.
 
+![The "Why it stopped" window for the TruLaser Center](docs/images/why-it-stopped.png)
+
+Click **4 errors led to this** on a report to see the facts behind it, what they point to and what to look at first.
+
 ## How it fits together
 
 ```

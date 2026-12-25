@@ -38,6 +38,23 @@ npm run demo:stop     # stop everything
 npm run demo:offline  # backup with no internet: plays from this Mac
 ```
 
+## Connect your AI
+
+The AI writes the report when a machine stops. You pick which AI, and it runs on your own account.
+
+![The Connect panel, with Claude login, Claude API key and the other AIs](docs/images/connect-your-ai.png)
+
+1. Start the demo and click the AI button at the top of the page. It says **Connect AI**, or the name of the AI
+   you're using now. If one is already connected, click **Switch AI**.
+2. Pick your AI. **Claude login** uses the Claude plan you're signed in to on this Mac, so there's no key to paste.
+   For ChatGPT, Gemini, Grok and the others, click **View more AIs**.
+3. If your AI needs a key, paste it in. The page tells you where to get one. **Other AI** also needs its web address
+   and model name.
+4. Click **Connect**. It tests the key first, and nothing is saved if the key doesn't work.
+
+Your key is saved only on this Mac, and the page only ever shows the last 4 characters. To stop using an AI, click
+**Disconnect**.
+
 ## Rules
 
 - Read-only to machines, always.

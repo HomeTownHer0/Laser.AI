@@ -38,8 +38,6 @@ npm run demo:stop     # stop everything
 npm run demo:offline  # backup with no internet: plays from this Mac
 ```
 
-Details: `docs/LIVE_DEMO.md` (the demo), `docs/DOCKER.md` (the box, Raspberry Pi / Mac mini).
-
 ## Rules
 
 - Read-only to machines, always.
@@ -49,4 +47,5 @@ Details: `docs/LIVE_DEMO.md` (the demo), `docs/DOCKER.md` (the box, Raspberry Pi
 ## Credits
 
 `vendor/OpcUaMachineTools` is TRUMPF's MIT-licensed repository
-([source](https://github.com/TRUMPF-IoT/OpcUaMachineTools)), included unchanged; its license file is kept with it.
+([source](https://github.com/TRUMPF-IoT/OpcUaMachineTools)). Only the parts this project uses are included (the demo
+server and its two recordings), unchanged, with TRUMPF's license file.

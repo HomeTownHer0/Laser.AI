@@ -44,14 +44,12 @@ the AI sign-in, and port 4321, and prints a plain fix if anything is wrong.
 Or step by step:
 
 ```bash
-npm run box:up      # start the two machines + collector (10x speed)
 npm run web         # start the live page, then open http://localhost:4321
 ```
 
-Within about a minute the TruLaser hits the gas fault and the TruLaser Center hits the Z-axis fault.
-The status turns red ("Machine stopped · not cutting"), the AI card shows "Investigating…", then the
-AI's write-up. The recordings loop, so it happens again about every 90 seconds. A fault that repeats
-within 15 minutes reuses the last investigation instead of asking the AI again.
+Press **Start demo** on the page: it starts the machines and the collector for you, at 25x speed. The
+TruLaser hits the gas fault and the TruLaser Center hits the Z-axis fault about 40 seconds in. Each
+machine's status changes to stopped, the AI's report appears about 10 seconds later, and then the run stops by itself.
 
 Stop afterwards:
 

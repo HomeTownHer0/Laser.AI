@@ -1,5 +1,5 @@
 {
-  "name": "laser-consumables-mvp",
+  "name": "laser-data",
   "version": "1.0.0",
   "description": "",
   "scripts": {
@@ -10,7 +10,6 @@
     "programs": "node --experimental-strip-types --no-warnings src/build-programs.ts",
     "incidents": "node --experimental-strip-types --no-warnings src/build-gas-incidents.ts",
     "stops": "node --experimental-strip-types --no-warnings src/build-stops.ts",
-    "gas": "node --experimental-strip-types --no-warnings src/show-gas.ts",
     "stockroom": "node --experimental-strip-types --no-warnings src/load-stockroom.ts",
     "gas-status": "node --experimental-strip-types --no-warnings src/gas-status.ts",
     "mcp": "node --experimental-strip-types --no-warnings src/mcp-server.ts",

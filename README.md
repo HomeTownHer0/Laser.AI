@@ -57,11 +57,11 @@ The AI writes the report when a machine stops. You pick which AI, and it runs on
 ![The Connect panel, with Claude login, Claude API key and the other AIs](docs/images/connect-your-ai.png)
 
 1. Start the demo and click the AI button at the top of the page. It says **Connect AI**, or the name of the AI
-   you're using now. If one is already connected, click **Switch AI**.
+   you're using now.
 2. Pick your AI. **Claude login** uses the Claude plan you're signed in to on this Mac, so there's no key to paste.
    For ChatGPT, Gemini, Grok and the others, click **View more AIs**.
-3. If your AI needs a key, paste it in. The page tells you where to get one. **Other AI** .
-4. Click **Connect**. It tests the key first, and nothing is saved if the key doesn't work.
+3. If your AI needs a key, paste it in. The page tells you where to get one.
+4. Click **Connect**.
 
 Your key is saved only on this Mac, and the page only ever shows the last 4 characters. To stop using an AI, click
 **Disconnect**.
@@ -69,7 +69,7 @@ Your key is saved only on this Mac, and the page only ever shows the last 4 char
 ## Rules
 
 - Read-only to machines, always.
-- No keys or passwords in git: `.env`, `docker/collector.env`, `data/ai-settings.json` stay on this Mac.
+- No keys or passwords in this repo.
 - The cloud database is locked to the public; the page reads it through this Mac's server only.
 
 ## Credits

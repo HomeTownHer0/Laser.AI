@@ -1,4 +1,4 @@
-# Laser Data: "Why did the machine stop?"
+# Laser.AI: "Troubleshooting Assistant"
 
 Live diagnosis for TRUMPF laser cutting machines. Machine data streams from a read-only collector into a
 cloud database; when a machine stops on a fault, plain code finds the stop and its likely cause, and an AI

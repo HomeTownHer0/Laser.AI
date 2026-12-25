@@ -3,12 +3,12 @@
     "laser-data": {
       "type": "stdio",
       "command": "/usr/local/bin/node",
-      "args": ["--experimental-strip-types", "--no-warnings", "/Users/e4e5ke2/Projects/laser-consumables-mvp/src/mcp-server.ts"]
+      "args": ["--experimental-strip-types", "--no-warnings", "${CLAUDE_PROJECT_DIR:-.}/src/mcp-server.ts"]
     },
     "laser-orders": {
       "type": "stdio",
       "command": "/usr/local/bin/node",
-      "args": ["--experimental-strip-types", "--no-warnings", "/Users/e4e5ke2/Projects/laser-consumables-mvp/src/mcp-orders.ts"]
+      "args": ["--experimental-strip-types", "--no-warnings", "${CLAUDE_PROJECT_DIR:-.}/src/mcp-orders.ts"]
     }
   }
 }

@@ -41,10 +41,13 @@ Computer:  page server (localhost): live event feed, stop finder, AI report --> 
 ## Try it (no accounts needed)
 
 The quickest way to see it. The demo runs entirely on one computer, with the two machine recordings built in.
-It works on a Mac for now.
+Follow the steps for [Mac](#on-a-mac) or [Windows](#on-windows).
+
+### On a Mac
 
 1. Install [Node.js](https://nodejs.org) 22.13 or newer.
-2. Open Terminal and download this project:
+2. Open Terminal: press Command + Space, type `Terminal` and press Enter.
+3. Download this project:
 
    ```bash
    git clone https://github.com/HomeTownHer0/Laser.AI.git
@@ -53,31 +56,62 @@ It works on a Mac for now.
 
    No `git`? On GitHub, click **Code**, then **Download ZIP**. Unzip it, type `cd ` in Terminal (with a space after
    it), drag the folder into the window and press Enter.
-3. Install what it needs:
+4. Install what it needs:
 
    ```bash
    npm install
    ```
 
-4. Start it:
+5. Start it. The page opens at http://localhost:4321:
 
    ```bash
    npm run demo:offline
    ```
 
-   The page opens at http://localhost:4321.
-5. Click **Start demo**. Both machines stop within about 40 seconds. Without an AI, the page shows the basic cause
-   of each stop. With an AI, it shows the full report. See [Connect an AI](#connect-an-ai).
-6. To stop the demo:
+6. To stop it:
 
    ```bash
    npm run demo:stop
    ```
 
+### On Windows
+
+These steps have not been tested on a Windows PC yet. The `npm run demo` commands are for Mac only, so Windows uses
+two other commands.
+
+1. Install [Node.js](https://nodejs.org) 22.13 or newer.
+2. On GitHub, click **Code**, then **Download ZIP**. Right-click the downloaded file and choose **Extract All**.
+3. Open Command Prompt: press the Windows key, type `cmd` and press Enter. Use Command Prompt, not PowerShell.
+4. Type `cd /d ` (with a space after it), drag the folder that has `package.json` in it into the window and press Enter.
+5. Install what it needs:
+
+   ```bat
+   npm install
+   ```
+
+6. Load the two machine recordings. This is needed only the first time:
+
+   ```bat
+   npm run db:load
+   ```
+
+7. Start it, then open http://localhost:4321 in a browser. Keep the Command Prompt window open:
+
+   ```bat
+   npm run web -- --offline
+   ```
+
+8. To stop it, press Ctrl + C in the Command Prompt window.
+
+### Using the demo
+
+Click **Start demo**. Both machines stop within about 40 seconds. Without an AI, the page shows the basic cause of each
+stop. With an AI, it shows the full report. See [Connect an AI](#connect-an-ai).
+
 ## Run it with a cloud database
 
-This is the full setup. The machine data goes through a collector and a Supabase cloud database before it reaches the
-page. Each person who runs it uses their own free Supabase project. Do steps 1 to 3 above, then:
+This is the full setup, and it works on a Mac only for now. The machine data goes through a collector and a Supabase cloud database before it reaches the
+page. Each person who runs it uses their own free Supabase project. Do steps 1 to 4 for Mac above, then:
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it.
 2. Make a free account at [supabase.com](https://supabase.com) and create a new, empty project. Save the
@@ -112,13 +146,13 @@ The AI writes the report when a machine stops. Whoever runs the demo picks the A
 1. Start the demo and click the AI button at the top of the page. It says **Connect AI**, or the name of the AI
    in use now.
 2. Pick an AI. **Claude login** uses an existing Claude plan, so there's no key to paste. It needs
-   [Claude Code](https://code.claude.com/docs/en/setup): install it, then run `npm run ai:login` once.
+   [Claude Code](https://code.claude.com/docs/en/setup): install it, then run `npm run ai:login` once. On Windows, use an AI key instead.
    For ChatGPT, Gemini, Grok and the others, click **View more AIs**.
 3. If the AI needs a key, paste it in. The page tells you where to get one.
 4. Click **Connect**.
 
-The key is saved only on the computer running the demo, and the page only ever shows its last 4 characters. To stop using an AI, click
-**Disconnect**.
+The key is saved only on the computer running the demo, and the page only ever shows its last 4
+characters. To stop using an AI, click **Disconnect**.
 
 ## Rules
 

@@ -13,6 +13,7 @@ import { join } from "node:path";
 import pg from "pg";
 import { CA_FILE, supabaseConfig } from "../supabase.ts";
 import { deleteLiveRows } from "../live/cleanup.ts";
+import { commandOf, openBrowser, openDockerDesktop, pidsOnPort } from "./computer.ts";
 import { analyzerName, findClaudeBinary, investigate } from "../live/investigate.ts";
 
 const ROOT = join(import.meta.dirname, "..", "..");
@@ -26,7 +27,6 @@ function fail(problem: string, fix: string): never {
   console.log(`  \x1b[31m✗ ${problem}\x1b[0m\n    Fix: ${fix}\n\nDemo not started.`);
   process.exit(1);
 }
-if (process.platform === "win32") fail("This demo runs on a Mac only for now, not on Windows.", "Use a Mac.");
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 let offline = process.argv.includes("--offline");
@@ -60,7 +60,7 @@ if (!offline) {
     const msg = (e as Error).message;
     if (/password authentication/i.test(msg)) fail("The Supabase password was not accepted.", "Run: npm run setup:supabase  (reset the password in Supabase first if needed)");
     warn(`Cannot reach the cloud database (${msg}).`);
-    warn("Switching to OFFLINE BACKUP: the demo plays from the copy on this Mac. (If Supabase was paused, open supabase.com and click Restore.)");
+    warn("Switching to OFFLINE BACKUP: the demo plays from the copy on this computer. (If Supabase was paused, open supabase.com and click Restore.)");
     await pool!.end().catch(() => {});
     pool = null;
     offline = true;
@@ -72,15 +72,15 @@ if (offline && !existsSync(join(ROOT, "data", "laser.db"))) {
   if (r.status !== 0) rmSync(join(ROOT, "data", "laser.db"), { force: true }); // no half-loaded copy left behind
   if (r.status !== 0) fail("The recordings could not be loaded.", `Run npm run db:load to see why. ${String(r.stderr).trim().split("\n").at(-1)}`);
 }
-if (offline) ok("Offline backup: using the copy on this Mac (data/laser.db)");
+if (offline) ok("Offline backup: using the copy on this computer (data/laser.db)");
 
 // 3. Docker Desktop (not needed offline)
 if (!offline) {
 const dockerUp = () => spawnSync("docker", ["info"], { stdio: "ignore" }).status === 0;
-if (spawnSync("which", ["docker"]).status !== 0) fail("Docker is not installed.", "Install Docker Desktop from docker.com.");
+if (spawnSync("docker", ["--version"], { stdio: "ignore" }).status !== 0) fail("Docker is not installed.", "Install Docker Desktop from docker.com.");
 if (!dockerUp()) {
   console.log("    Docker Desktop is not running. Starting it…");
-  spawnSync("open", ["-a", "Docker"]);
+  openDockerDesktop();
   for (let i = 0; i < 45 && !dockerUp(); i++) await wait(2000);
   if (!dockerUp()) fail("Docker Desktop did not start.", "Open the Docker app yourself, wait until it says \"Engine running\", then run npm run demo again.");
 }
@@ -102,9 +102,9 @@ else {
 }
 
 // 5. Port 4321: stop an old copy of our own page server; refuse to touch anything else.
-const holders = spawnSync("lsof", ["-nP", "-ti", "tcp:4321", "-sTCP:LISTEN"], { encoding: "utf8" }).stdout?.trim().split("\n").filter(Boolean) ?? [];
+const holders = pidsOnPort(4321);
 for (const pid of holders) {
-  const cmd = spawnSync("ps", ["-o", "command=", "-p", pid], { encoding: "utf8" }).stdout;
+  const cmd = commandOf(pid);
   if (cmd.includes("src/web/server.ts")) { process.kill(Number(pid)); ok("Stopped an old copy of the page"); }
   else fail(`Port 4321 is used by another program: ${cmd.trim()}`, "Close that program, then run npm run demo again.");
 }
@@ -128,7 +128,7 @@ if (!offline) ok("Machine box ready: TruLaser, TruLaser Center and the collector
 
 const out = openSync(LOG_FILE, "a");
 const web = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", "src/web/server.ts", ...(offline ? ["--offline"] : [])],
-  { cwd: ROOT, detached: true, stdio: ["ignore", out, out] });
+  { cwd: ROOT, detached: true, windowsHide: true, stdio: ["ignore", out, out] });
 web.unref();
 writeFileSync(PID_FILE, String(web.pid));
 let up = false;
@@ -139,7 +139,7 @@ for (let i = 0; i < 30 && !up; i++) {
 if (!up) fail("The page did not start.", `Look at ${LOG_FILE} for the reason, or run npm run web to see it.`);
 ok(`Page running at ${URL}${offline ? " (OFFLINE BACKUP)" : ""}`);
 
-spawnSync("open", [URL]);
+openBrowser(URL);
 console.log(`
 Ready. The browser is opening ${URL}.
 Press "Start demo" on the page. The faults come in about 40 seconds; when both AI reports are in, the

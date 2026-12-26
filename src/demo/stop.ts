@@ -3,6 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { commandOf, pidsOnPort } from "./computer.ts";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const PID_FILE = join(ROOT, "data", "web.pid");
@@ -13,10 +14,10 @@ console.log("\nStopping the Laser Data demo\n");
 // The page server: the one we started, plus any old copy still holding port 4321 (only ours).
 const pids = new Set<string>();
 if (existsSync(PID_FILE)) pids.add(readFileSync(PID_FILE, "utf8").trim());
-for (const p of spawnSync("lsof", ["-nP", "-ti", "tcp:4321", "-sTCP:LISTEN"], { encoding: "utf8" }).stdout?.trim().split("\n") ?? []) if (p) pids.add(p);
+for (const p of pidsOnPort(4321)) pids.add(p);
 let stopped = 0;
 for (const pid of pids) {
-  const cmd = spawnSync("ps", ["-o", "command=", "-p", pid], { encoding: "utf8" }).stdout;
+  const cmd = commandOf(pid);
   if (cmd.includes("src/web/server.ts")) { try { process.kill(Number(pid)); stopped++; } catch { /* already gone */ } }
 }
 rmSync(PID_FILE, { force: true });

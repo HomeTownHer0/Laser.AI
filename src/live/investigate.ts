@@ -97,7 +97,7 @@ function parseAnswer(text: string): Investigation {
 // Find Claude Code: CLAUDE_BIN, then the usual install places, then the copy inside the Claude desktop app.
 export function findClaudeBinary(): string | null {
   if (process.env.CLAUDE_BIN && existsSync(process.env.CLAUDE_BIN)) return process.env.CLAUDE_BIN;
-  for (const p of [join(homedir(), ".local", "bin", "claude"), join(homedir(), ".claude", "local", "claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]) {
+  for (const p of [join(homedir(), ".local", "bin", "claude"), join(homedir(), ".local", "bin", "claude.exe"), join(homedir(), ".claude", "local", "claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude"]) {
     if (existsSync(p)) return p;
   }
   const base = join(homedir(), "Library", "Application Support", "Claude", "claude-code");
@@ -114,7 +114,7 @@ export function findClaudeBinary(): string | null {
 
 function runClaudeCode(prompt: string, timeoutMs: number, model = process.env.CLAUDE_MODEL ?? "sonnet"): Promise<Investigation> {
   const bin = findClaudeBinary();
-  if (!bin) return Promise.reject(new Error("Claude Code was not found on this Mac."));
+  if (!bin) return Promise.reject(new Error("Claude Code was not found on this computer."));
   const env = { ...process.env };
   delete env.ANTHROPIC_API_KEY; // make sure it uses the Claude login, not a key
   const args = [

@@ -18,7 +18,7 @@ const FILE = join(import.meta.dirname, "..", "..", "data", "ai-settings.json");
 
 export const PROVIDERS: Record<Provider, { label: string; needsKey: boolean; defaultModel?: string; keyHelp?: string }> = {
   none: { label: "No AI connected", needsKey: false },
-  "claude-login": { label: "Claude (your Claude login on this Mac)", needsKey: false },
+  "claude-login": { label: "Claude (your Claude login on this computer)", needsKey: false },
   anthropic: { label: "Claude API", needsKey: true, defaultModel: "auto", keyHelp: "console.anthropic.com → API keys" },
   openai: { label: "ChatGPT (OpenAI API)", needsKey: true, defaultModel: "gpt-6.2-sol", keyHelp: "platform.openai.com → API keys" },
   gemini: { label: "Google Gemini", needsKey: true, defaultModel: "gemini-3.6-flash", keyHelp: "aistudio.google.com → Get API key" },

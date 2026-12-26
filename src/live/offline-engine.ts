@@ -28,7 +28,7 @@ export class OfflineEngine {
   private stopsState: any[] = [];
   private investigations: any[] = [];
   private running = new Set<string>();
-  private demo: { state: string; startedAt: string | null; message: string } = { state: "ready", startedAt: null, message: "Offline backup: playing from this Mac." };
+  private demo: { state: string; startedAt: string | null; message: string } = { state: "ready", startedAt: null, message: "Offline backup: playing from this computer." };
 
   async start() {
     const db = openDbReadOnly();
@@ -70,7 +70,7 @@ export class OfflineEngine {
     if (this.demo.state === "running") return this.demo;
     this.clear();
     this.t0 = Date.now();
-    this.setDemo("running", "Offline backup: playing from this Mac.");
+    this.setDemo("running", "Offline backup: playing from this computer.");
     this.timer = setInterval(() => this.tick(), 250);
     return this.demo;
   }
@@ -78,7 +78,7 @@ export class OfflineEngine {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
     this.clear();
-    this.setDemo("ready", "Offline backup: playing from this Mac.");
+    this.setDemo("ready", "Offline backup: playing from this computer.");
     return this.demo;
   }
   private clear() {

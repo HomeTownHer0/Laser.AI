@@ -7,7 +7,7 @@ import { findClaudeBinary } from "./investigate.ts";
 
 const bin = findClaudeBinary();
 if (!bin) {
-  console.log("Claude Code was not found on this Mac. Install it from https://claude.com/claude-code and run this again.");
+  console.log("Claude Code was not found on this computer. Install it from https://claude.com/claude-code and run this again.");
   process.exit(1);
 }
 console.log("Opening Claude Code. Sign in with your Claude account when it asks, then type /exit.\n");

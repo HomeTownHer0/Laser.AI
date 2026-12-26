@@ -20,7 +20,7 @@ const PAGE = join(import.meta.dirname, "..", "..", "web", "index.html");
 const offline = process.argv.includes("--offline") || process.env.LASER_OFFLINE === "1";
 const engine = offline ? new OfflineEngine() : new LiveEngine(supabasePool());
 await engine.start();
-if (offline) console.log("OFFLINE BACKUP MODE: playing the recordings from this Mac (no cloud, no Docker).");
+if (offline) console.log("OFFLINE BACKUP MODE: playing the recordings from this computer (no cloud, no Docker).");
 
 createServer((req, res) => {
   if (req.url === "/" || req.url === "/index.html") {
@@ -97,5 +97,5 @@ createServer((req, res) => {
     res.writeHead(404).end("Not found");
   }
 }).listen(PORT, "127.0.0.1", () => {
-  console.log(`Live dashboard on this Mac only: http://localhost:${PORT}   (Ctrl + C to stop)`);
+  console.log(`Live dashboard on this computer only: http://localhost:${PORT}   (Ctrl + C to stop)`);
 });

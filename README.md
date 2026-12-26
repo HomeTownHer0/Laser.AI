@@ -26,7 +26,7 @@ Docker box:  2 replayed machines (TRUMPF demo server, unchanged) --read-only--> 
                                                                                  | adds rows only
 Supabase (cloud database, locked to the public)  <-------------------------------+
       |
-This Mac:  page server (localhost): live event feed, stop finder, AI report --> http://localhost:4321
+Computer:  page server (localhost): live event feed, stop finder, AI report --> http://localhost:4321
 ```
 
 - **Collector** (`src/collector-box/`): subscribes to the machines, never writes to them, and adds raw rows
@@ -35,12 +35,13 @@ This Mac:  page server (localhost): live event feed, stop finder, AI report --> 
   Plain code, same rules for recorded and live data.
 - **AI report** (`src/live/`): the events around a fault go to the AI, which writes the report: what
   happened, the facts of the case, the likely cause, what to check. The AI has no tools; it only answers.
-  "Connect your AI" on the page lets a shop use its own Claude, ChatGPT, Gemini or other AI key.
+  A shop can connect its own Claude, ChatGPT, Gemini or other AI.
 - **Page** (`web/index.html`): Start demo / Reset, two machines side by side, approved reports, offline backup.
 
 ## Try it (no accounts needed)
 
-This plays the demo from your own computer. Mac only for now.
+The quickest way to see it. The demo runs entirely on one computer, with the two machine recordings built in.
+It works on a Mac for now.
 
 1. Install [Node.js](https://nodejs.org) 22.13 or newer.
 2. Open Terminal and download this project:
@@ -65,23 +66,24 @@ This plays the demo from your own computer. Mac only for now.
    ```
 
    The page opens at http://localhost:4321.
-5. Click **Start demo**. Both machines stop within about 40 seconds. Without an AI, you see the basic cause of each
-   stop. With an AI, you get the full report. See [Connect your AI](#connect-your-ai).
-6. When you're done:
+5. Click **Start demo**. Both machines stop within about 40 seconds. Without an AI, the page shows the basic cause
+   of each stop. With an AI, it shows the full report. See [Connect an AI](#connect-an-ai).
+6. To stop the demo:
 
    ```bash
    npm run demo:stop
    ```
 
-## Run it with your own database
+## Run it with a cloud database
 
-Same demo, but the machine data goes through a collector and your own cloud database first. Do the steps above, then:
+This is the full setup. The machine data goes through a collector and a Supabase cloud database before it reaches the
+page. Each person who runs it uses their own free Supabase project. Do steps 1 to 3 above, then:
 
 1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it.
-2. Make a free account at [supabase.com](https://supabase.com) and create a new, empty project. Save the database
-   password it gives you.
-3. In your project, click **Connect** at the top, choose **Session pooler** and copy the connection string.
-4. Connect it. This asks for the string and the password, then builds the tables for you:
+2. Make a free account at [supabase.com](https://supabase.com) and create a new, empty project. Save the
+   database password.
+3. In the Supabase project, click **Connect** at the top, choose **Session pooler** and copy the connection string.
+4. Connect the demo to that project. This asks for the string and the password, then builds the tables:
 
    ```bash
    npm run setup:supabase
@@ -93,36 +95,36 @@ Same demo, but the machine data goes through a collector and your own cloud data
    npm run demo
    ```
 
-6. Click **Start demo**. When you're done, run `npm run demo:stop`.
+6. Click **Start demo**. To stop it, run `npm run demo:stop`.
 
 **If something goes wrong**, the start command says what the problem is and how to fix it. Free Supabase projects pause
-when nobody uses them for a while. If that happens, open your project on supabase.com and restore it.
+when nobody uses them for a while. If that happens, open the project on supabase.com and restore it.
 
-**Using an AI to set this up?** It can run every step except the ones that need you: making the accounts, and typing
-the database password in step 4.
+**Setting this up with an AI assistant?** It can run every step except two that need a person: making the Supabase
+account, and typing the database password in step 4.
 
-## Connect your AI
+## Connect an AI
 
-The AI writes the report when a machine stops. You pick which AI, and it runs on your own account.
+The AI writes the report when a machine stops. Whoever runs the demo picks the AI, and it runs on their own account.
 
 ![The Connect panel, with Claude login, Claude API key and the other AIs](docs/images/connect-your-ai.png)
 
 1. Start the demo and click the AI button at the top of the page. It says **Connect AI**, or the name of the AI
-   you're using now.
-2. Pick your AI. **Claude login** uses your Claude plan, so there's no key to paste. It needs
-   [Claude Code](https://code.claude.com/docs/en/setup) on your Mac: install it, then run `npm run ai:login` once.
+   in use now.
+2. Pick an AI. **Claude login** uses an existing Claude plan, so there's no key to paste. It needs
+   [Claude Code](https://code.claude.com/docs/en/setup): install it, then run `npm run ai:login` once.
    For ChatGPT, Gemini, Grok and the others, click **View more AIs**.
-3. If your AI needs a key, paste it in. The page tells you where to get one.
+3. If the AI needs a key, paste it in. The page tells you where to get one.
 4. Click **Connect**.
 
-Your key is saved only on this Mac, and the page only ever shows the last 4 characters. To stop using an AI, click
+The key is saved only on the computer running the demo, and the page only ever shows its last 4 characters. To stop using an AI, click
 **Disconnect**.
 
 ## Rules
 
 - Read-only to machines, always.
 - No keys or passwords in this repo.
-- The cloud database is locked to the public; the page reads it through this Mac's server only.
+- The cloud database is locked to the public; the page reads it only through the demo's own server.
 
 ## Credits
 

@@ -38,8 +38,7 @@ Computer:  page server (localhost): live event feed, stop finder, AI report --> 
   A shop can connect its own Claude, ChatGPT, Gemini or other AI.
 - **Page** (`web/index.html`): Start demo / Reset, two machines side by side, approved reports, offline backup.
 
-## Try it (no accounts needed)
-
+## Try it 
 The quickest way to see it. The demo runs entirely on one computer, with the two machine recordings built in.
 The steps are the same on Mac and Windows, except where noted.
 
